@@ -3,7 +3,7 @@
 ![crate](logo.png)
 
 **crate is free and open source (GPL-3.0).** Download the Mac and Windows apps from the [Releases page](../../releases/latest).
-If it saves you time, you can support it with a donation on Venmo: [@jambajake](https://venmo.com/u/jambajake).
+If it saves you time, you can support it with a donation: [donate on PayPal](https://www.paypal.com/donate/?hosted_button_id=HAKKDFLBLM4UJ).
 
 Tidy a DJ music library (Serato / Rekordbox friendly): scan, find duplicates, fill missing tags, guess artists,
 find genres and cover art from the audio, check explicit content, measure loudness, play tracks, rename and move files.
