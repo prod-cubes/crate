@@ -24,7 +24,7 @@ On the **Duplicates** tab, right-click a track (or press Space) to unmark it, ke
 | `.github/workflows/build.yml` | builds **both** on GitHub's computers, no Mac needed (tag a version like `v1.0` to publish a Release) |
 | `requirements.txt` | the Python packages it uses |
 
-## 1. Run it with Python (the way you have been)
+## 1. Run it with Python
 
 ```
 pip install mutagen send2trash
