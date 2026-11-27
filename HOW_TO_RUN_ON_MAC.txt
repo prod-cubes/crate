@@ -1,0 +1,5 @@
+crate on a Mac
+1. Install Python 3 (python.org) and ffmpeg (brew install ffmpeg).
+2. In Terminal, in this folder: python3 -m pip install -r requirements.txt
+3. Run: python3 crate_gui.py
+Your library is kept in ~/Library/Application Support/crate.

@@ -1,0 +1,205 @@
+# The genres this app can assign when it identifies a song from its audio (Library > Find genres from audio).
+# Online databases describe a song with many community tags ("seen live", "female vocalists", "2010s" ...). Only tags
+# that match a genre listed here are used, and the most specific well-supported one is chosen.
+#
+# Format, one genre per line:     Genre name | Parent genre | other spellings people use, separated by commas
+# A genre with no parent is a broad genre. Edit this file freely: add your own, rename them to your taste (the first
+# column is what gets written into your files), or delete the ones you never use. Lines starting with # are ignored.
+
+# ---- pop
+Pop | | pop, popular music, top 40, mainstream pop
+Dance-Pop | Pop | dance pop, dancepop
+Synth-Pop | Pop | synthpop, synth pop
+Electropop | Pop | electro pop, electro-pop
+Indie Pop | Pop | indie-pop
+Teen Pop | Pop | teenpop
+K-Pop | Pop | kpop, korean pop
+Latin Pop | Pop | latin-pop
+Country Pop | Pop | country-pop
+Europop | Pop | euro pop, euro-pop
+Art Pop | Pop |
+Dream Pop | Pop |
+Bubblegum Pop | Pop | bubblegum
+Hyperpop | Pop | hyper pop
+Adult Contemporary | Pop | adult contemporary pop
+Power Pop | Pop |
+# ---- hip hop
+Hip Hop | | hip-hop, hiphop, rap, hip hop rap, rap music
+Trap | Hip Hop | trap music, hip hop trap, southern trap
+Boom Bap | Hip Hop | boom-bap
+Gangsta Rap | Hip Hop | gangster rap, gangsta
+G-Funk | Hip Hop | g funk
+Conscious Hip Hop | Hip Hop | conscious rap, political hip hop
+Southern Hip Hop | Hip Hop | southern rap, dirty south, down south hip hop
+Crunk | Hip Hop |
+West Coast Hip Hop | Hip Hop | west coast rap, west coast
+East Coast Hip Hop | Hip Hop | east coast rap, east coast
+Old School Hip Hop | Hip Hop | old school rap, golden age hip hop, old school
+Alternative Hip Hop | Hip Hop | alternative rap, alt hip hop
+Pop Rap | Hip Hop | pop-rap
+Cloud Rap | Hip Hop |
+Drill | Hip Hop | chicago drill
+UK Drill | Drill |
+Grime | Hip Hop | uk grime
+Emo Rap | Hip Hop |
+Latin Trap | Latin | latin-trap, trap latino
+# ---- r&b, soul, funk, disco
+R&B | | rnb, r and b, rhythm and blues, r&b soul, rhythm & blues
+Contemporary R&B | R&B | contemporary rnb, modern r&b, modern rnb
+Alternative R&B | R&B | alt r&b, alternative rnb, alt rnb
+New Jack Swing | R&B |
+Quiet Storm | R&B |
+Soul | | soul music
+Neo-Soul | Soul | neo soul
+Motown | Soul | motown sound
+Northern Soul | Soul |
+Southern Soul | Soul |
+Philly Soul | Soul | philadelphia soul
+Funk | | funk music
+P-Funk | Funk | p funk
+Boogie | Funk |
+Disco | | disco music
+Italo Disco | Disco | italo-disco
+Nu-Disco | Electronic | nu disco
+Disco House | House |
+Gospel | | gospel music, black gospel, urban contemporary gospel
+Doo-Wop | | doo wop
+# ---- rock
+Rock | | rock music, rock and roll, rock & roll, rock n roll
+Classic Rock | Rock |
+Hard Rock | Rock |
+Alternative Rock | Rock | alternative, alt rock, alt-rock
+Indie Rock | Rock | indie
+Pop Rock | Rock | pop/rock
+Soft Rock | Rock |
+Punk Rock | Rock | punk
+Pop Punk | Punk Rock | pop-punk
+Post-Punk | Rock | post punk
+New Wave | Rock |
+Glam Rock | Rock | glam
+Grunge | Rock |
+Emo | Rock | emo rock
+Southern Rock | Rock |
+Funk Rock | Rock |
+Psychedelic Rock | Rock | psychedelic, psychedelia
+Folk Rock | Rock |
+Blues Rock | Rock |
+Arena Rock | Rock |
+Yacht Rock | Rock |
+Garage Rock | Rock |
+Surf Rock | Rock |
+Progressive Rock | Rock | prog rock, prog
+Metal | | heavy, metal music
+Heavy Metal | Metal |
+Nu Metal | Metal | nu-metal
+Alternative Metal | Metal |
+# ---- electronic and dance
+Electronic | | electronica, electronic music, electronic dance
+Dance | | dance music, club
+EDM | Electronic | electronic dance music, edm music
+House | Electronic | house music
+Deep House | House | deep-house
+Tech House | House | tech-house
+Progressive House | House | progressive
+Electro House | House | electro-house
+Future House | House |
+Tropical House | House | tropical
+Afro House | House | afro-house
+Funky House | House |
+Acid House | House |
+Chicago House | House |
+Bass House | House |
+Latin House | House |
+Soulful House | House |
+Vocal House | House |
+Big Room | EDM | big room house
+Amapiano | House |
+UK Garage | Electronic | ukg, uk-garage, garage
+2-Step | UK Garage | 2 step, two step
+Speed Garage | UK Garage |
+Bassline | UK Garage |
+Techno | Electronic |
+Minimal Techno | Techno | minimal
+Melodic Techno | Techno |
+Hard Techno | Techno |
+Detroit Techno | Techno |
+Trance | Electronic |
+Progressive Trance | Trance |
+Uplifting Trance | Trance |
+Psytrance | Trance | psychedelic trance, psy trance
+Vocal Trance | Trance |
+Drum & Bass | Electronic | drum and bass, dnb, drum n bass, d&b, drum bass
+Liquid Drum & Bass | Drum & Bass | liquid funk, liquid dnb
+Neurofunk | Drum & Bass |
+Jungle | Drum & Bass |
+Dubstep | Electronic |
+Brostep | Dubstep |
+Future Bass | EDM |
+Moombahton | EDM |
+Electro | Electronic |
+Hardstyle | Electronic |
+Hardcore | Electronic |
+Breakbeat | Electronic | breaks
+Big Beat | Breakbeat |
+Synthwave | Electronic | retrowave, outrun
+Eurodance | Dance | euro dance
+Ambient | Electronic |
+Downtempo | Electronic |
+Chillout | Electronic | chill out, chill
+Lo-Fi | Electronic | lofi, lo fi
+Trip Hop | Electronic | trip-hop
+IDM | Electronic | intelligent dance music
+Glitch Hop | Electronic |
+Electroclash | Electronic |
+# ---- latin, reggae, world
+Latin | | latin music, latino
+Reggaeton | Latin | reggaetón
+Salsa | Latin |
+Bachata | Latin |
+Merengue | Latin |
+Cumbia | Latin |
+Dembow | Latin |
+Bossa Nova | Latin | bossanova
+Samba | Latin |
+Tango | Latin |
+Reggae | | reggae music
+Roots Reggae | Reggae |
+Dub | Reggae |
+Dancehall | Reggae | dance hall
+Ska | Reggae |
+Rocksteady | Reggae |
+Reggae Fusion | Reggae |
+Soca | World |
+Zouk | World |
+Baile Funk | World | favela funk
+Kizomba | World |
+Afrobeats | World | afropop, afro pop, afro-pop
+Afrobeat | World |
+Highlife | World |
+Bollywood | World | filmi
+Bhangra | World |
+World | | world music
+# ---- everything else
+Country | | country music
+Bluegrass | Country |
+Americana | Country |
+Honky Tonk | Country |
+Jazz | | jazz music
+Smooth Jazz | Jazz |
+Swing | Jazz |
+Big Band | Jazz |
+Bebop | Jazz | bop
+Blues | | blues music
+Classical | | classical music
+Opera | Classical |
+Folk | | folk music
+Singer-Songwriter | Folk | singer songwriter
+Indie Folk | Folk |
+Soundtrack | | ost, score, film score, original score, movie soundtrack
+Musical | Soundtrack | musicals, show tunes
+Christian | | ccm, contemporary christian, christian music
+Holiday | | christmas, holiday music, seasonal
+Children's | | kids, childrens music, children
+Easy Listening | | lounge, easy-listening
+Spoken Word | | spoken-word
+Comedy | |

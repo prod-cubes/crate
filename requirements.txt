@@ -1,0 +1,9 @@
+# Needed to run crate_gui.py from Python
+mutagen>=1.47
+send2trash>=1.8
+
+# For listening to tracks (explicit-content check with audio): needed when running from Python (the .exe/.dmg has it built in)
+faster-whisper
+
+# Only for the "Frequency range" feature (also needs ffmpeg)
+numpy>=1.24

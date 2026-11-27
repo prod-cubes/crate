@@ -1,0 +1,15 @@
+# Personal data - never publish
+djlib.db
+djlib.db-*
+djlib_settings.json
+
+# Python / build leftovers
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.dmg
+
+# macOS
+.DS_Store

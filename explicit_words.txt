@@ -1,0 +1,75 @@
+# explicit_words.txt - word list for crate's explicit-content checks
+# (lyrics scan and "Verify with audio transcription")
+#
+# HOW TO EDIT
+#   word     strong: a track containing it is treated as Explicit
+#   ~word    mild: counted and shown, but does NOT make a track Explicit
+#   !word    ignore: never count this word (use it to silence false positives)
+#   *        wildcard for any letters:  fuck*  matches fuck, fucked, fucking, fuckin
+#   #        everything after a # is a comment
+# Matching ignores upper/lower case and only matches whole words, so "class"
+# does not trigger "ass" and "cocktail" does not trigger "cock".
+#
+# This file REPLACES the built-in lists. If it is missing or has no strong
+# words, crate falls back to its built-in defaults. Keep it in the same
+# folder as crate.py. Changes apply the next time you launch the app.
+
+# ------------------------------------------------------------ STRONG
+*fuck*
+*shit*
+bitch*
+cunt*
+dick
+dicks
+dickhead*
+cock
+cocks
+cocksucker*
+pussy
+pussies
+asshole*
+whore*
+slut*
+nigg*
+fag
+fags
+faggot*
+tits
+twat*
+bastard*
+hoe
+hoes
+
+# -------------------------------------------------------------- MILD
+~damn*
+~goddamn*
+~hell
+~ass
+~asses
+~crap*
+~piss*
+
+# ------------------------------------------------------------ IGNORE
+# Uncomment to stop a word from counting (for example if you play a lot of
+# songs where it is not used as profanity):
+# !cock
+# !hoe
+# !hoes
+# !bastard
+
+# --------------------------------------- OPTIONAL EXTRAS (remove the # to use)
+# Not in the default list. Enable the ones your venues care about.
+# prick
+# wanker*
+# bollocks
+# skank*
+# dildo*
+# jizz*
+# retard*
+# tranny
+# ~bloody
+# ~bugger
+# ~arse
+
+# ----------------------------------------------------- YOUR OWN WORDS
+# Add anything else below, one per line.
