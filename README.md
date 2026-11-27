@@ -50,7 +50,7 @@ Click **More info → Run anyway**. If an antivirus quarantines the one-file ver
 ## 3. Build the Mac app (.dmg)
 
 **On a Mac:** open Terminal in this folder and run `bash build_mac.sh`. You get `dist/crate.app` and
-`dist/DJ-Library-Organizer.dmg`.
+`dist/crate-mac.dmg`.
 
 **Without a Mac:** use GitHub, free:
 1. Create a repository on github.com and upload all these files to its top folder.

@@ -22,11 +22,11 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
     crate_gui.py
 
 echo "Step 4 of 4: making the .dmg..."
-rm -f "dist/DJ-Library-Organizer.dmg"
+rm -f "dist/crate-mac.dmg"
 hdiutil create -volname "crate" -srcfolder "dist/crate.app" \
-    -ov -format UDZO "dist/DJ-Library-Organizer.dmg"
+    -ov -format UDZO "dist/crate-mac.dmg"
 
 echo
 echo "===  Done!  ==="
 echo "Your app:        dist/crate.app"
-echo "Your disk image: dist/DJ-Library-Organizer.dmg"
+echo "Your disk image: dist/crate-mac.dmg"

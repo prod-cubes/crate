@@ -26,10 +26,13 @@ jobs:
             --name "crate" --icon app.ico \
             --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av \
             crate_gui.py
+      - name: Name the download
+        shell: bash
+        run: mv dist/crate.exe dist/crate-windows.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: DJ-Library-Organizer-Windows
-          path: dist/crate.exe
+          name: crate-windows
+          path: dist/crate-windows.exe
 
   mac:
     runs-on: macos-latest        # Apple-silicon Mac. For older Intel Macs build with build_mac.sh on an Intel Mac.
@@ -53,11 +56,11 @@ jobs:
       - name: Make the .dmg
         run: |
           hdiutil create -volname "crate" -srcfolder "dist/crate.app" \
-            -ov -format UDZO "dist/DJ-Library-Organizer.dmg"
+            -ov -format UDZO "dist/crate-mac.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: DJ-Library-Organizer-Mac
-          path: dist/DJ-Library-Organizer.dmg
+          name: crate-mac
+          path: dist/crate-mac.dmg
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
