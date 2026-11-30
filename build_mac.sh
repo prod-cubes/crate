@@ -11,9 +11,8 @@ command -v python3 >/dev/null || { echo "Python 3 was not found. Install it from
 echo "Step 1 of 4: installing the build tools..."
 python3 -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper
 
-echo "Step 2 of 4: making the icon..."
-python3 make_icon.py --iconset
-iconutil -c icns app.iconset -o app.icns
+echo "Step 2 of 4: checking the icon..."
+[ -f app.icns ] || { echo "app.icns is missing. It ships with the repository: download it again."; exit 1; }
 
 echo "Step 3 of 4: building the app. This takes a minute or two..."
 python3 -m PyInstaller --noconfirm --clean --windowed \

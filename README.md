@@ -18,7 +18,8 @@ On the **Duplicates** tab, right-click a track (or press Space) to unmark it, ke
 |---|---|
 | `crate_gui.py`, `crate.py`, `cratepet.py` | the program (keep all three in the same folder; `cratepet.py` is the creature) |
 | `explicit_words.txt` | the word list for the explicit-content check (edit freely) |
-| `make_icon.py`, `app.png`, `app.ico`, `logo.png` | the logo: an 8-bit pixel-art crate in the Sapphire theme's colours (and the script that draws it; run `python make_icon.py` to redraw it) |
+| `app.png`, `app.ico`, `app.icns`, `logo.png` | the logo: a pixel-art record crate (the builds use these files as they are) |
+| `make_icon.py` | draws the original isometric-crate logo; the builds no longer run it, so running it by hand replaces the current logo files |
 | `build_windows.bat` | builds the Windows `.exe` |
 | `build_mac.sh` | builds the Mac `.app` and `.dmg` (run it on a Mac) |
 | `.github/workflows/build.yml` | builds **both** on GitHub's computers, no Mac needed (tag a version like `v1.0` to publish a Release) |
@@ -557,3 +558,8 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 - The name at the bottom right is drawn as `crate.` (with the period) in the logo's pixel letters, and the logo picture matches.
 - Library tab: the content filter now sits right beside the search box. Playlists tab: the summary line has its own row, so it is never cut off.
 - Listening to tracks needs `faster-whisper`. From source: `python3 -m pip install -r requirements.txt` (it is now listed there). The built app bundles it: the build scripts now include numpy and faster-whisper (not yet tested in a built app: after building, open Setup → Test transcription).
+
+## Version 1.1 (build 2026-11-30 a)
+
+- New logo: a pixel-art record crate in purple. It is the app icon on Mac and Windows, the window icon and the picture in About.
+- The builds use the logo files in the repository as they are (`app.icns`, `app.ico`, `app.png`, `logo.png`) instead of redrawing them.
