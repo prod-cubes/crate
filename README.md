@@ -567,3 +567,7 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 ## Version 1.2 (build 2026-11-30 b)
 
 - Brighter logo colours, so the icon is easier to see in the Dock and taskbar.
+
+## Version 1.2.1 (build 2026-11-30 c)
+
+- Mac icon is now a rounded square, the shape macOS expects, so it lines up with other apps in the Dock. Windows icon unchanged.

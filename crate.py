@@ -40,8 +40,8 @@ LOSSLESS = {".flac", ".wav", ".aiff", ".aif"}
 APP_NAME = "crate"
 PREVIOUS_APP_NAME = "crate"          # the data folder's name in the last builds
 LEGACY_APP_NAME = "DJ Library Organizer"      # what the packaged app's data folder was called before the rename
-VERSION = "1.2"
-BUILD = "2026-11-30 b"                      # changes with every update, so you can tell which files you are running
+VERSION = "1.2.1"
+BUILD = "2026-11-30 c"                      # changes with every update, so you can tell which files you are running
 USER_AGENT = f"crate/{VERSION} (personal DJ library tool)"      # how the app introduces itself to online services
 
 
