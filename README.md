@@ -563,3 +563,7 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 
 - New logo: a pixel-art record crate in purple. It is the app icon on Mac and Windows, the window icon and the picture in About.
 - The builds use the logo files in the repository as they are (`app.icns`, `app.ico`, `app.png`, `logo.png`) instead of redrawing them.
+
+## Version 1.2 (build 2026-11-30 b)
+
+- Brighter logo colours, so the icon is easier to see in the Dock and taskbar.
