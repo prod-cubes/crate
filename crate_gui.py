@@ -41,7 +41,7 @@ COLS = [("favorite", "★", 34), ("artist", "Artist", 160), ("title", "Title", 2
         ("sample_rate", "Sample rate", 80), ("lufs", "LUFS", 55), ("true_peak", "Peak dB", 60), ("freq_high", "Frequency range", 150), ("content", "Content", 150), ("comment", "Comment", 200),
         ("folder", "Folder", 150), ("filename", "File name", 260), ("size", "Size", 70), ("path", "Path", 300)]
 COL_KEYS = [c[0] for c in COLS]
-DEFAULT_HIDDEN = ("album", "filename", "size")        # extra columns you can switch on with “Columns…”
+DEFAULT_HIDDEN = ("album", "filename", "size")        # extra columns you can switch on by right-clicking a column heading
 EDIT_FIELDS = ["artist", "title", "album", "genre", "bpm", "grouping", "comment", "content"]
 CONTENT_CHOICES = ["", "Clean", "Explicit", "Unknown", "Not checked"]        # blank = leave unchanged
 ROOTS = []                                             # the folders you scanned (the Folder column is measured from these)
@@ -543,6 +543,11 @@ TIPS = {
     "setup": "Settings and one-time set-ups: theme, accounts and keys, listening options, loudness tags and files.",
     "about": "Version, where your data is stored and which helper programs were found.",
     "more": "More buttons that did not fit at this window size.",
+    "add playlist": "Bring in a playlist (CSV file, link, your Spotify playlists or a pasted list) or start an empty one.",
+    "export": "Save this playlist for Serato or Rekordbox (M3U8), copy its files to a folder, or save the songs you still need.",
+    "tools": "Every job crate can do on your library: review, duplicates, tags, genres, artwork, explicit check, loudness and more.",
+    "filter": "Narrow the table: by content, favorites, missing tags or low bitrate. The number shows how many filters are on.",
+    "⚙": "Setup (theme, accounts and keys, listening options) and About.",
     "house": "Each creature has a room of its own and sometimes visits the others. Click one to say hi, or a bowl, or the floor of a room.",
     "pet info": "How tidy your library is, what would help most, recent meals and how it all works.",
     "columns": "Choose which columns the table shows and in what order.",
@@ -2412,20 +2417,24 @@ class App(tk.Tk):
         bar.frame.pack(fill="x")
         self.topbar = bar
         ttk.Separator(self, orient="horizontal").pack(fill="x")
-        self.buttons = []
-        # what folds into the "More" menu first as the window narrows: the lowest rank (About), the tools last; Scan and Cancel never
-        for text, short, cmd, rank in (("Scan folder…", "Scan…", self.on_scan, None),
-                                       ("Review…", "Review", self.on_review, 9),
-                                       ("Find duplicates", "Duplicates", self.on_dupes, 7),
-                                       ("Fill tags…", "Tags…", self.on_fill_tags, 6),
-                                       ("Check explicit content", "Explicit", self.on_content, 5),
-                                       ("Measure loudness", "Loudness", self.on_loudness, 4),
-                                       ("Frequency range", "Freq", self.on_spectrum, 4)):
-            self.buttons.append(bar.add_button(text, cmd, short=short, rank=rank))
+        # Just two buttons: Scan, and a Tools menu that holds every job. Settings and About sit behind the gear on the right.
+        self.buttons = [bar.add_button("Scan folder…", self.on_scan, short="Scan…")]
+        self.tools_btn = bar.add_popup("Tools ▾", lambda: self.post_menu(self.tools_btn, self.fill_tools_menu),
+                                       self.fill_tools_menu, side="left")
+        self.buttons.append(self.tools_btn)
         self.status = tk.StringVar(value="Ready")
-        self.cancel_btn = bar.add_button("Cancel", self.on_cancel, side="right", state="disabled")
-        self.setup_btn = bar.add_button("Setup…", self.on_setup, short="Setup", rank=3, side="right")
-        bar.add_button("About", self.on_about, rank=1, side="right")
+        self.setup_btn = bar.add_popup("⚙", lambda: self.post_menu(self.setup_btn, self.fill_gear_menu),
+                                       self.fill_gear_menu, side="right")
+        if sys.platform == "darwin":                       # the Mac menu bar: crate ▸ About, and ⌘, opens Setup
+            try:
+                mb = tk.Menu(self)
+                apple = tk.Menu(mb, name="apple", tearoff=0)
+                apple.add_command(label=f"About {crate.APP_NAME}", command=self.on_about)
+                mb.add_cascade(menu=apple)
+                self.configure(menu=mb)
+                self.createcommand("tk::mac::ShowPreferences", self.on_setup)
+            except tk.TclError:
+                pass
         self.pet_ready()
         self.pet_toast_var = tk.StringVar()
         self.pet_mini = ttk.Label(bar.frame, style="Bar.TLabel", cursor="hand2")
@@ -2441,7 +2450,10 @@ class App(tk.Tk):
         mark.pack(side="right", padx=(12, 0))                # the name of the app, in the logo's letters, at the right
         self.wordmark = mark
         tip_bind(mark, f"{crate.APP_NAME}, version {crate.VERSION}")
-        ttk.Label(strip, textvariable=self.status, style="Bar.TLabel", anchor="w").pack(side="left", fill="x", expand=True)
+        self.status_lbl = ttk.Label(strip, textvariable=self.status, style="Bar.TLabel", anchor="w")
+        self.status_lbl.pack(side="left", fill="x", expand=True)
+        self.cancel_btn = ttk.Button(strip, text="Cancel", style="Compact.TButton", command=self.on_cancel)   # shown only while a job can be stopped
+        tip_bind(self.cancel_btn, TIPS["cancel"])
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
         self.build_library()
@@ -2490,10 +2502,9 @@ class App(tk.Tk):
     def build_library(self):
         f = ttk.Frame(self.nb)
         self.nb.add(f, text="Library")
-        # Two rows, like the other tabs: the buttons on top, then the search box and the switches that filter the table.
-        top2 = ResponsiveBar(f, padding=(12, 10, 12, 2), menus=self.menus)
-        top2.frame.pack(fill="x")
-        top = ResponsiveBar(f, padding=(12, 2, 12, 8), menus=self.menus)
+        # One quiet row: the search box and a Filter menu. The jobs live in Tools (top bar) and the right-click menu;
+        # columns are chosen by right-clicking a column heading.
+        top = ResponsiveBar(f, padding=(12, 10, 12, 8), menus=self.menus)
         top.frame.pack(fill="x")
         self.search = tk.StringVar()
         self.low_only = tk.BooleanVar()
@@ -2501,25 +2512,15 @@ class App(tk.Tk):
         self.fav_only = tk.BooleanVar()
         self.content_filter = tk.StringVar(value="All content")
         self.show_folders = tk.BooleanVar(value=bool(crate.load_settings().get("show_folders", True)))
-        top2.add_button("Columns…", lambda: self.column_dialog(self.tree), short="Columns…", rank=1)
-        for text, short, cmd, rank in (("Find missing info…", "Missing…", self.on_missing_info, 3),
-                                       ("Find genres…", "Genres…", self.on_genre_scan, 4),
-                                       ("Find artwork…", "Artwork…", self.on_artwork_scan, 5),
-                                       ("Content to titles…", "Titles…", self.on_content_titles, 6),
-                                       ("Sync with disk", "Sync", lambda: self.sync_check(auto=False), 2),
-                                       ("Empty folders…", "Empty…", self.on_empty_folders, 5)):
-            top2.add_button(text, cmd, short=short, rank=rank)
         font = tkfont.nametofont("TkDefaultFont")
         top.add_widget(ttk.Label(top.frame, text="Search:"), widths=(font.measure("Search:") + 8,) * 2)
-        entry = ttk.Entry(top.frame, textvariable=self.search, width=28)
-        top.add_widget(entry, widths=(char_px(28), char_px(14)), configure=lambda lv: entry.configure(width=14 if lv else 28))
-        cb = ttk.Combobox(top.frame, textvariable=self.content_filter, state="readonly", width=13, values=CONTENT_FILTERS)
-        top.add_widget(cb, widths=(char_px(13) + int(20 * UI_SCALE),) * 2, rank=1, menu=self.content_filter_menu)
-        cb.bind("<<ComboboxSelected>>", lambda e: self.refresh())
-        top.add_check("Folders", self.show_folders, command=self.toggle_folders, rank=5)
-        top.add_check("Favorites only", self.fav_only, command=self.refresh, short="★ only", rank=4)
-        top.add_check("Missing artist/title", self.untagged_only, command=self.refresh, short="No tags", rank=3)
-        top.add_check("Low bitrate", self.low_only, command=self.refresh, short="Low", rank=2)
+        entry = ttk.Entry(top.frame, textvariable=self.search, width=36)
+        top.add_widget(entry, widths=(char_px(36), char_px(16)), configure=lambda lv: entry.configure(width=16 if lv else 36))
+        self.filter_btn = top.add_popup("Filter ▾", lambda: self.post_menu(self.filter_btn, self.fill_filter_menu),
+                                        self.fill_filter_menu, side="left")
+        self.filter_bar = top
+        for var in (self.content_filter, self.fav_only, self.untagged_only, self.low_only):
+            var.trace_add("write", lambda *_: self.update_filter_label())
         self.count = tk.StringVar()
         self.search.trace_add("write", lambda *_: self.refresh())
         ttk.Label(f, textvariable=self.count, style="Muted.TLabel", padding=(14, 3, 14, 4), anchor="w").pack(side="bottom", fill="x")
@@ -2552,19 +2553,99 @@ class App(tk.Tk):
         self.tree.bind("<ButtonRelease-1>", self.tree_release, add="+")
         self.tree.bind("<ButtonRelease-1>", self.star_click, add="+")
 
-        edit = ttk.LabelFrame(f, padding=10,
-                              text="Edit tags for selected tracks (blank = leave unchanged)")
-        edit.pack(side="bottom", fill="x", padx=4, pady=4, before=self.pane)       # packed before the table, so a short window shrinks the TABLE, never this
+        # The tag editor folds away under a one-line header until you want it (it remembers whether it was open).
+        holder = ttk.Frame(f, padding=(10, 2, 10, 4))
+        holder.pack(side="bottom", fill="x", before=self.pane)       # packed before the table, so a short window shrinks the TABLE, never this
+        self.edit_open = bool(crate.load_settings().get("edit_panel_open", False))
+        self.edit_toggle = ttk.Label(holder, cursor="hand2")
+        self.edit_toggle.pack(anchor="w")
+        self.edit_toggle.bind("<Button-1>", lambda e: self.toggle_edit_panel())
+        tip_bind(self.edit_toggle, "Show or hide the boxes for editing the tags of the selected tracks.")
+        edit = ttk.LabelFrame(holder, padding=10, text="Blank boxes are left unchanged")
+        self.edit_panel = edit
+        if self.edit_open:
+            edit.pack(fill="x", pady=(4, 0))
         self.fields = {}
         self.sel_path = tk.StringVar()
         layout_edit_panel(edit, self.fields, [("Apply to selected", self.on_apply_tags)], self.sel_path, self.menus)
+        self.update_edit_toggle(0)
 
-    def content_filter_menu(self, m):
-        """The Content drop-down as a submenu (when the search row is too narrow to show it)."""
-        sub = tip_menu(tk.Menu(m, tearoff=0, **menu_colors()))
+    # ---- the menus behind the top bar's Tools and ⚙ buttons and the Library's Filter button
+    def post_menu(self, button, fill):
+        """Open a drop-down menu under a button, filled fresh each time by fill(menu)."""
+        m = getattr(button, "drop_menu", None)
+        if m is None:
+            m = button.drop_menu = tip_menu(tk.Menu(self, tearoff=0, **menu_colors()))
+            self.menus.append(m)
+        fill(m)
+        try:
+            m.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+        finally:
+            m.grab_release()
+
+    def fill_tools_menu(self, m):
+        m.delete(0, "end")
+        groups = ((("Review…", self.on_review), ("Find duplicates", self.on_dupes)),
+                  (("Fill tags…", self.on_fill_tags), ("Find missing info…", self.on_missing_info),
+                   ("Find genres…", self.on_genre_scan), ("Find artwork…", self.on_artwork_scan)),
+                  (("Check explicit content", self.on_content), ("Content to titles…", self.on_content_titles)),
+                  (("Measure loudness", self.on_loudness), ("Frequency range", self.on_spectrum)),
+                  (("Sync with disk", lambda: self.sync_check(auto=False)), ("Empty folders…", self.on_empty_folders)))
+        state = "disabled" if self.bg_busy else "normal"
+        for i, group in enumerate(groups):
+            if i:
+                m.add_separator()
+            for label, cmd in group:
+                m.add_command(label=label, command=cmd, state=state)
+
+    def fill_gear_menu(self, m):
+        m.delete(0, "end")
+        m.add_command(label="Setup…", command=self.on_setup)
+        m.add_command(label=f"About {crate.APP_NAME}", command=self.on_about)
+
+    def fill_filter_menu(self, m):
+        m.delete(0, "end")
+        m.add_command(label="Content", state="disabled")
         for v in CONTENT_FILTERS:
-            sub.add_radiobutton(label=v, variable=self.content_filter, value=v, command=self.refresh)
-        m.add_cascade(label="Content", menu=sub)
+            m.add_radiobutton(label="   " + v, variable=self.content_filter, value=v, command=self.refresh)
+        m.add_separator()
+        m.add_checkbutton(label="Favorites only", variable=self.fav_only, command=self.refresh)
+        m.add_checkbutton(label="Missing artist/title", variable=self.untagged_only, command=self.refresh)
+        m.add_checkbutton(label="Low bitrate", variable=self.low_only, command=self.refresh)
+        m.add_separator()
+        m.add_command(label="Clear filters", command=self.clear_filters,
+                      state="normal" if self.active_filters() else "disabled")
+        m.add_separator()
+        m.add_checkbutton(label="Show the folder list", variable=self.show_folders, command=self.toggle_folders)
+
+    def active_filters(self):
+        return (self.content_filter.get() != CONTENT_FILTERS[0]) + self.fav_only.get() + self.untagged_only.get() + self.low_only.get()
+
+    def clear_filters(self):
+        self.content_filter.set(CONTENT_FILTERS[0])
+        for var in (self.fav_only, self.untagged_only, self.low_only):
+            var.set(False)
+        self.refresh()
+
+    def update_filter_label(self):
+        n = self.active_filters()
+        self.filter_bar.set_text(self.filter_btn, f"Filter ({n}) ▾" if n else "Filter ▾")
+
+    def toggle_edit_panel(self):
+        self.edit_open = not self.edit_open
+        if self.edit_open:
+            self.edit_panel.pack(fill="x", pady=(4, 0))
+        else:
+            self.edit_panel.pack_forget()
+        crate.save_setting("edit_panel_open", self.edit_open)
+        self.update_edit_toggle()
+
+    def update_edit_toggle(self, selected=None):
+        if selected is None:
+            selected = len(self.tree.selection())
+        arrow = "▾" if self.edit_open else "▸"
+        extra = f"  ({selected} selected)" if selected else ""
+        self.edit_toggle.configure(text=f"{arrow} Edit tags{extra}")
 
     def build_menu(self):
         m = tip_menu(tk.Menu(self, tearoff=0, **menu_colors()))
@@ -2614,7 +2695,6 @@ class App(tk.Tk):
         self.nb.add(f, text="Duplicates")
         top = ResponsiveBar(f, padding=(12, 10), menus=self.menus)
         top.frame.pack(fill="x")
-        top.add_button("Columns…", lambda: self.column_dialog(self.dtree), short="Columns…", rank=2)
         for text, short, cmd, rank in (("Toggle keep / extra", "Keep/extra", self.on_toggle_extra, 4),
                                        ("Keep only the selected", "Keep selected", self.on_keep_only, 5),
                                        ("Move extras to folder…", "Move extras…", self.on_move_extras, None),
@@ -2622,7 +2702,7 @@ class App(tk.Tk):
             top.add_button(text, cmd, short=short, rank=rank)
         self.dcount = tk.StringVar(value="")
         top.add_flex(ttk.Label(top.frame, textvariable=self.dcount), side="right")
-        self.dinfo = tk.StringVar(value="Click “Find duplicates” to check your library.")
+        self.dinfo = tk.StringVar(value="Choose Tools → Find duplicates to check your library.")
         info = ttk.Label(f, textvariable=self.dinfo, style="Muted.TLabel", padding=(14, 0, 14, 8), justify="left")
         info.pack(fill="x")
         wrap_to_window(f, info)                                 # re-wraps to the window instead of running off its edge
@@ -2879,6 +2959,7 @@ class App(tk.Tk):
                     v = fmt_bpm_edit(v)
                 e.insert(0, v)
                 self.initial_fields[k] = str(v).strip()
+        self.update_edit_toggle(len(sel))
         self.update_count()
 
     # ----------------------------------------------------------- playback
@@ -2888,7 +2969,7 @@ class App(tk.Tk):
                 "ffplay not found",
                 "Playback uses ffplay, which comes with ffmpeg.\n\n"
                 "Install ffmpeg (on Windows: winget install Gyan.FFmpeg), then restart the app. You can also put "
-                "ffplay.exe in a folder called “tools” next to the program. “About” shows where the app looked.")
+                "ffplay.exe in a folder called “tools” next to the program. ⚙ → About shows where the app looked.")
             return
         if not Path(r["path"]).exists():
             messagebox.showerror("File missing", f"This file no longer exists:\n{r['path']}")
@@ -3780,7 +3861,7 @@ class App(tk.Tk):
         win.transient(self)
         win.grab_set()
         intro = ("AcoustID identifies a song from its audio. It is used to name tracks that have no useful title and, in "
-                 "“Find genres”, to look up each song's genres. It needs two free things, set up once:\n\n"
+                 "Tools → Find genres, to look up each song's genres. It needs two free things, set up once:\n\n"
                  "1.  fpcalc: a small program that listens to a track and makes a fingerprint. Download the Windows zip from "
                  "the Chromaprint page, unzip it, and put fpcalc.exe in a folder named “tools” next to crate.py (or anywhere on your PATH).\n\n"
                  "2.  An AcoustID APPLICATION key. Log in on acoustid.org, choose to register a new application (any name "
@@ -3866,7 +3947,7 @@ class App(tk.Tk):
         for b in self.buttons:
             b.state(["disabled"] if busy else ["!disabled"])
         if not busy:
-            self.cancel_btn.state(["disabled"])
+            self.cancel_btn.pack_forget()
 
     def on_cancel(self):
         self.cancel_evt.set()
@@ -3876,7 +3957,7 @@ class App(tk.Tk):
         self.set_busy(True)
         if cancellable:
             self.cancel_evt.clear()
-            self.cancel_btn.state(["!disabled"])
+            self.cancel_btn.pack(side="right", padx=(12, 0), before=self.status_lbl)
 
         def target():
             try:
@@ -4208,7 +4289,7 @@ class App(tk.Tk):
                 messagebox.showinfo("Loudness", "Nothing to measure. Scan a folder first.")
             return
         if crate.find_tool("ffmpeg") is None:
-            messagebox.showerror("ffmpeg not found", "Loudness analysis needs ffmpeg.\n\n" + 'Install ffmpeg (on Windows: winget install Gyan.FFmpeg), then restart the app. You can also put ffmpeg.exe, ffplay.exe and fpcalc.exe in a folder called “tools” next to the program. “About” shows where the app looked.')
+            messagebox.showerror("ffmpeg not found", "Loudness analysis needs ffmpeg.\n\n" + 'Install ffmpeg (on Windows: winget install Gyan.FFmpeg), then restart the app. You can also put ffmpeg.exe, ffplay.exe and fpcalc.exe in a folder called “tools” next to the program. ⚙ → About shows where the app looked.')
             return
 
         save_tags = bool(crate.load_settings().get("loudness_to_tags", False))
@@ -4334,7 +4415,7 @@ class App(tk.Tk):
         """Write the loudness already measured into the files' tags (for tracks measured before this was turned on)."""
         rows = [r for r in self.rows if r["lufs"] is not None and crate.can_tag_loudness(r["path"])]
         if not rows:
-            messagebox.showinfo("Save loudness in tags", "No measured tracks to save. Use “Measure loudness” first.")
+            messagebox.showinfo("Save loudness in tags", "No measured tracks to save. Use Tools → Measure loudness first.")
             return
         if not messagebox.askyesno(
                 "Save loudness in tags",
@@ -4408,7 +4489,7 @@ class App(tk.Tk):
             failed = sum(1 for x in res if x[1] == "lookup failed")
             if failed:
                 self.notify(f"{failed} track(s) could not be looked up (no internet, or lrclib.net didn't respond). "
-                            "They are marked Unknown and will be retried the next time you click “Check explicit content” "
+                            "They are marked Unknown and will be retried the next time you run Tools → Check explicit content "
                             "with nothing selected.", "Lookups failed", 15000)
 
         self.run_bg(work, done, cancellable=True)
@@ -5030,7 +5111,7 @@ class App(tk.Tk):
         groups = self.dupe_groups(self.dupe_targets()) or list(self.dtree.get_children())
         groups = [g for g in groups if len(self.dtree.get_children(g)) >= 2]
         if not groups:
-            messagebox.showinfo("Check audio", "There are no duplicate groups to check. Click “Find duplicates” first.")
+            messagebox.showinfo("Check audio", "There are no duplicate groups to check. Choose Tools → Find duplicates first.")
             return
         if not crate.find_fpcalc():
             self.explain_fpcalc()
@@ -5130,7 +5211,7 @@ class App(tk.Tk):
                     self.dupe_status.pop(k, None)
                 self.dtree.delete(p)
         if not self.dupe_status:
-            self.dinfo.set("All done. Click “Find duplicates” again to re-check.")
+            self.dinfo.set("All done. Choose Tools → Find duplicates again to re-check.")
         self.refresh_dupe_info()
 
     def move_dupe_tracks(self, iids):
@@ -7594,23 +7675,16 @@ class App(tk.Tk):
         f = ttk.Frame(self.nb)
         self.pl_tab = f
         self.nb.add(f, text="Playlists")
-        top = ResponsiveBar(f, padding=(12, 10, 12, 2), menus=self.menus)
+        # One row: add a playlist, match it again, export it. Renaming and deleting are on the playlist's right-click menu,
+        # and comparing, playing and fixing a song on the song's right-click menu.
+        top = ResponsiveBar(f, padding=(12, 10, 12, 8), menus=self.menus)
         top.frame.pack(fill="x")
-        top.add_button("Columns…", lambda: self.column_dialog(self.pl_tree), short="Columns…", rank=1)
-        for text, short, cmd, rank in (("Import CSV…", "CSV…", self.on_import_csv, None), ("Import link…", "Link…", self.on_import_link, 4),
-                                       ("My Spotify playlists…", "Spotify…", self.on_spotify_mine, 3),
-                                       ("Paste a list…", "Paste…", self.on_import_text, 2),
-                                       ("New empty playlist", "New…", self.on_new_playlist, 1)):
-            top.add_button(text, cmd, short=short, rank=rank)
-        self.pl_info = tk.StringVar(value="Import a playlist to compare it with your library.")
-        acts = ResponsiveBar(f, padding=(12, 4, 12, 8), menus=self.menus)
-        acts.frame.pack(fill="x")
-        for text, short, cmd, rank in (("Match again with my library", "Match again", self.on_rematch, None),
-                                       ("Save songs I need as CSV…", "Needed CSV…", self.on_export_needed, 4),
-                                       ("Export playlist (M3U8)…", "M3U8…", self.on_export_m3u, 3),
-                                       ("Copy files to a folder…", "Copy files…", self.on_copy_playlist, 2),
-                                       ("Compare selected song…", "Compare…", self.on_pl_compare, 5)):
-            acts.add_button(text, cmd, short=short, rank=rank)
+        self.pl_add_btn = top.add_popup("Add playlist ▾", lambda: self.post_menu(self.pl_add_btn, self.fill_pl_add_menu),
+                                        self.fill_pl_add_menu, side="left")
+        top.add_button("Match again with my library", self.on_rematch, short="Match again")
+        self.pl_export_btn = top.add_popup("Export ▾", lambda: self.post_menu(self.pl_export_btn, self.fill_pl_export_menu),
+                                           self.fill_pl_export_menu, side="left")
+        self.pl_info = tk.StringVar(value="Use “Add playlist” to compare a playlist with your library.")
         pl_note = ttk.Label(f, textvariable=self.pl_info, style="Muted.TLabel", padding=(14, 0, 14, 6), justify="left")
         pl_note.pack(fill="x")                                  # the summary has a row of its own, so it is never cut off
         wrap_to_window(f, pl_note)
@@ -7639,6 +7713,21 @@ class App(tk.Tk):
             self.pl_tree.bind(seq, self.pl_popup)
             self.pl_list.bind(seq, self.pl_list_popup)
         self.style_tags()
+
+    def fill_pl_add_menu(self, m):
+        m.delete(0, "end")
+        for label, cmd in (("Import CSV…", self.on_import_csv), ("Import link…", self.on_import_link),
+                           ("My Spotify playlists…", self.on_spotify_mine), ("Paste a list…", self.on_import_text)):
+            m.add_command(label=label, command=cmd)
+        m.add_separator()
+        m.add_command(label="New empty playlist", command=self.on_new_playlist)
+
+    def fill_pl_export_menu(self, m):
+        m.delete(0, "end")
+        m.add_command(label="Export playlist (M3U8)…", command=self.on_export_m3u)
+        m.add_command(label="Copy files to a folder…", command=self.on_copy_playlist)
+        m.add_separator()
+        m.add_command(label="Save songs I need as CSV…", command=self.on_export_needed)
 
     def build_playlist_menus(self):
         m = tip_menu(tk.Menu(self, tearoff=0, **menu_colors()))
@@ -7739,7 +7828,7 @@ class App(tk.Tk):
             self.pl_info.set(f"{len(entries)} songs  ·  {counts['have']} have  ·  {counts['maybe']} to check  ·  "
                              f"{counts['other']} other version  ·  {counts['missing']} missing")
         else:
-            self.pl_info.set("Import a playlist to compare it with your library." if not self.pl_pid() else "This playlist is empty.")
+            self.pl_info.set("Use “Add playlist” to compare a playlist with your library." if not self.pl_pid() else "This playlist is empty.")
 
     def pl_selected(self):
         return [self.pl_items[i] for i in self.pl_tree.selection() if i in self.pl_items]
@@ -8806,7 +8895,7 @@ class App(tk.Tk):
         self.bars(c, 0, pw, H, "File types", [t for t, _ in types], [n for _, n in types], P["chart1"])
         self.bars(c, pw, pw, H, "Bitrate (kbps)", order, [bc[o] for o in order], P["chart2"])
         self.bars(c, 2 * pw, W - 2 * pw, H,
-                  "Loudness (LUFS)" if lufs else "Loudness (run “Measure loudness”)",
+                  "Loudness (LUFS)" if lufs else "Loudness (Tools → Measure loudness)",
                   [str(e) for e in edges], hist, P["chart3"], every=2)
 
         gb = sum(r["size"] for r in rows) / 1e9

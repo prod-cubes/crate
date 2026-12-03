@@ -8,7 +8,7 @@ If it saves you time, you can support it with a donation: [donate on PayPal](htt
 Tidy a DJ music library (Serato / Rekordbox friendly): scan, find duplicates, fill missing tags, guess artists,
 find genres and cover art from the audio, check explicit content, measure loudness, play tracks, rename and move files.
 
-Click **Theme** (top right) to choose a look: **Midnight** (navy and purple), **Sapphire** (blue and violet), **Forest** (deep green), **Ember** (warm charcoal and orange), **Slate** (cool grey and blue), **High contrast** (black, white and yellow), **Light** (lavender) or **Paper** (warm cream). Every theme is checked for readable text, buttons, selection and charts. The choice is remembered.
+Choose a look in **⚙ → Setup… → Colours**: **Midnight** (navy and purple), **Sapphire** (blue and violet), **Forest** (deep green), **Ember** (warm charcoal and orange), **Slate** (cool grey and blue), **High contrast** (black, white and yellow), **Light** (lavender) or **Paper** (warm cream). Every theme is checked for readable text, buttons, selection and charts. The choice is remembered.
 
 On the **Duplicates** tab, right-click a track (or press Space) to unmark it, keep only the ones you pick, or move or delete just those.
 
@@ -72,7 +72,7 @@ right-click the app, choose **Open**, then **Open** again. If it still refuses: 
 | `fpcalc` (Chromaprint) | audio fingerprints, optional (**Setup → AcoustID key…**) |
 
 The app finds them on your PATH. To make a portable copy, create a folder called **`tools`** next to the program and
-drop `ffmpeg.exe`, `ffplay.exe` and `fpcalc.exe` in it. Click **About** to see exactly what was found and where.
+drop `ffmpeg.exe`, `ffplay.exe` and `fpcalc.exe` in it. Open **⚙ → About** to see exactly what was found and where.
 
 ## 5. Where your data lives
 
@@ -103,21 +103,21 @@ hundreds of megabytes. Everything else is included. It is still available when y
 
 The **Playlists** tab compares a playlist against your library and keeps a list of the songs you still need.
 
-- **Import CSV…** reads exports from Exportify (Spotify), playlist converters such as TuneMyMusic or Soundiiz, or any spreadsheet saved as CSV. Columns are detected automatically (`Track Name`, `Artist Name(s)`, `Track Duration (ms)`, `ISRC`, …); if there is no header row you pick the columns yourself. A file holding several playlists (a "Playlist name" column) becomes one playlist each.
-- **Paste a list…** takes lines like `Daft Punk - One More Time`.
-- **Import link…** reads **Deezer** playlist links directly, and **Spotify** links for playlists you own or collaborate on (see below). Apple Music, YouTube and other links cannot be read without a developer key, so the app explains the export route instead (a converter such as TuneMyMusic or Soundiiz, then Import CSV).
+- **Add playlist ▾ → Import CSV…** reads exports from Exportify (Spotify), playlist converters such as TuneMyMusic or Soundiiz, or any spreadsheet saved as CSV. Columns are detected automatically (`Track Name`, `Artist Name(s)`, `Track Duration (ms)`, `ISRC`, …); if there is no header row you pick the columns yourself. A file holding several playlists (a "Playlist name" column) becomes one playlist each.
+- **Add playlist ▾ → Paste a list…** takes lines like `Daft Punk - One More Time`.
+- **Add playlist ▾ → Import link…** reads **Deezer** playlist links directly, and **Spotify** links for playlists you own or collaborate on (see below). Apple Music, YouTube and other links cannot be read without a developer key, so the app explains the export route instead (a converter such as TuneMyMusic or Soundiiz, then Import CSV).
 - Each song is matched to your files and marked **Have**, **Check** (title matches but the artist or length could not be confirmed), **Other version** (you only own a remix, instrumental, etc.) or **Missing**. If you own several copies, you choose whether the best quality, the clean or the explicit one is used.
 - **Comparing a song marked Check:** double-click it (or right-click > **Compare with my file…**). The window puts the playlist song and your file side by side: title, artist, album, length, quality, BPM, key, clean/explicit, file name and folder. Green means it matches, orange means it differs (a different length shows by how much; "a different version" means the same song but, say, a re-recording or another remix), grey means unknown. If several files could be the song, pick between them in the list. Use the play bar to listen to your file (From middle is handy), and the **YouTube / Beatport / Bandcamp / Spotify** buttons to hear the playlist version. Then choose **Yes, this is the song** (it stays confirmed, and re-matching will not change it) or **No, a different song**.
-- **Songs I need (all playlists)** lists everything you lack, each song once. **Save songs I need as CSV…** exports it (opens in Excel).
+- **Songs I need (all playlists)** lists everything you lack, each song once. **Export ▾ → Save songs I need as CSV…** exports it (opens in Excel).
 - **Match again with my library** re-checks after you add songs. Right-click a song to pick its file by hand, use the track selected in the Library, mark it missing, reorder or remove it, or search for it on Beatport, Bandcamp or Spotify.
-- **Export playlist (M3U8)…** (Rekordbox: File > Import > Import Playlist) and **Copy files to a folder…** (numbered in playlist order, ready to drag into a Serato crate) include only songs you have.
+- **Export ▾ → Export playlist (M3U8)…** (Rekordbox: File > Import > Import Playlist) and **Copy files to a folder…** (numbered in playlist order, ready to drag into a Serato crate) include only songs you have.
 - In the Library, right-click tracks and choose **Add to playlist…** to build playlists from your own music.
 
 ## Spotify
 
 Since February 2026 Spotify only lets an app read the songs of playlists that **you own or collaborate on**: not other people's public playlists, and not Spotify's own. So a Spotify link works only for your own playlists, and you connect your account once with your own free developer app (Spotify requires the app owner to have **Premium**):
 
-1. Playlists tab > **My Spotify playlists…** (or paste a Spotify link with **Import link…**). The **Connect Spotify** window opens.
+1. Playlists tab > **Add playlist ▾ → My Spotify playlists…** (or paste a Spotify link with **Import link…**). The **Connect Spotify** window opens.
 2. Click **Open the Spotify dashboard**, log in, and click **Create app**. Name it anything. For **Redirect URI** enter exactly `http://127.0.0.1:8888/callback` (the **Copy the redirect address** button copies it), and tick **Web API**.
 3. Open the app's **Settings**, copy the **Client ID** into the window, and click **Connect**. Your browser opens Spotify's login; approve it.
 
@@ -125,7 +125,7 @@ After that, **My Spotify playlists…** lists the playlists you can import, and 
 
 ## Columns
 
-- **Choose what you see:** click **Columns…** (Library, Duplicates and Playlists tabs), or right-click any column heading and choose **Choose columns…**. Tick or untick columns; the table changes at once. Besides the usual ones there are extra columns you can switch on: **Album**, **File name** and **Size**. A **Folder** column is on by default.
+- **Choose what you see:** right-click any column heading and choose **Choose columns…**. Tick or untick columns; the table changes at once. Besides the usual ones there are extra columns you can switch on: **Album**, **File name** and **Size**. A **Folder** column is on by default.
 - **Reorder:** drag a column heading left or right. A plain click on a heading sorts by it.
 - **Resize:** drag a column's edge. The width you set is remembered (also after you close the app), and the app never changes it again by itself: scanning, editing tags, moving files and so on leave your widths alone. Until you size a column yourself, columns fit their contents automatically.
 - **Fit columns** (Library and Duplicates) fits every column to its contents again, on request.
@@ -134,7 +134,7 @@ After that, **My Spotify playlists…** lists the playlists you can import, and 
 
 ## Folders
 
-- The **Library** tab has a **Folders** pane on the left (tick or untick **Folders** to hide it). It shows the folder you scanned and the folders inside it, with a track count for each. Click a folder to see only its music (subfolders included); click **All music** to see everything.
+- The **Library** tab has a **Folders** pane on the left (hide it with **Filter ▾ → Show the folder list**). It shows the folder you scanned and the folders inside it, with a track count for each. Click a folder to see only its music (subfolders included); click **All music** to see everything.
 - **Move music** by dragging selected tracks onto a folder in the pane. You can also right-click a folder and choose **Move the selected tracks here**, or use **Move to folder…** in the track right-click menu. Playlists and the Duplicates tab follow the files.
 - A folder only shows an open arrow if it has folders inside it. (The app finds this out in the background, so the arrow may take a moment to come off a folder that only holds files. **Refresh folders** checks again after you change folders outside the app.)
 - **Arrange the order** the folders are listed in, instead of A to Z or the order you scanned them. Drag a folder to the **top or bottom edge** of another folder's row: a line shows where it will be placed. This only changes how the list is shown; nothing on your disk changes. Scanned folders can be arranged among themselves the same way. You can also right-click a folder and choose **Move up in the list** or **Move down in the list**, and **Sort the folders inside A–Z** puts a folder's contents back in order (on **All music** it sorts the scanned folders). Your arrangement is remembered, and a renamed or moved folder keeps its place. If you drop a folder beside one that is in a different place, it is moved there first (after asking), then placed.
@@ -178,7 +178,7 @@ You then review a table of the suggestions: how sure it is, where it came from (
 
 The review window has an optional checkbox, **Also put each track's other possible genres in its Grouping tag**. Genre itself always gets one clean value; with the box ticked, a track that also has other well-supported genres gets, for example, `Also: Drill, UK Drill` in Grouping (this replaces what Grouping has now, so leave it off if you already use Grouping for something else). See "Genre and Grouping in Serato and Rekordbox" below for why Genre stays a single value.
 
-**You need:** the free AcoustID key (the same one as optional artist guessing; set it up in **Setup → AcoustID key…**, always at the top right) and the small free **fpcalc** tool (put `fpcalc.exe` in a folder named `tools` next to the program). It runs in the background at roughly 2 to 3 seconds per track (MusicBrainz allows one request a second), Cancel keeps what was found, and anything looked up is remembered, so repeating a scan is quick.
+**You need:** the free AcoustID key (the same one as optional artist guessing; set it up in **⚙ → Setup… → AcoustID key…**) and the small free **fpcalc** tool (put `fpcalc.exe` in a folder named `tools` next to the program). It runs in the background at roughly 2 to 3 seconds per track (MusicBrainz allows one request a second), Cancel keeps what was found, and anything looked up is remembered, so repeating a scan is quick.
 
 **genres.txt** (keep it next to `crate.py`; the packaged app copies it into its data folder) is a plain text list, one genre per line: `Genre name | Parent genre | other spellings`. Edit it to add genres, rename them (the first column is what is written to your files) or delete ones you never use.
 
@@ -186,9 +186,9 @@ The review window has an optional checkbox, **Also put each track's other possib
 
 Serato and Rekordbox cannot show this app's **Content** column, because it is stored in this app and not inside your music files. Serato does show the title, and its Comment and Grouping columns (read from the file's tags). To see Clean / Explicit there, use **Content in titles…** (or right-click > **Add Clean / Explicit to the title…**). It adds "(Clean)" or "(Explicit)" to the title tag of tracks whose Content you have set. Choose the style (`Song (Clean)`, `Song [Clean]` or `Song - Clean`), whether explicit tracks are called Explicit or Dirty or left unlabelled, and whether to work on the selected tracks or every track marked Clean or Explicit. You review every new title first. A title that already says Clean, Explicit or Dirty is left alone, and **Remove the labels** undoes it. File names are not changed.
 
-## Setup (top right)
+## Setup (⚙, top right)
 
-The **Setup** menu keeps the one-time set-ups in one place that is always visible: **AcoustID key…**, **Spotify connection…**, **Test audio transcription (Whisper)…**, and shortcuts to edit the genre list, edit the explicit-word list and open the data folder.
+The **⚙** button opens **Setup…** and **About**. On a Mac, ⌘, also opens Setup. Setup keeps the one-time set-ups in one place that is always visible: **AcoustID key…**, **Spotify connection…**, **Test audio transcription (Whisper)…**, and shortcuts to edit the genre list, edit the explicit-word list and open the data folder.
 
 ### The AcoustID key
 
@@ -571,3 +571,13 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 ## Version 1.2.1 (build 2026-11-30 c)
 
 - Mac icon is now a rounded square, the shape macOS expects, so it lines up with other apps in the Dock. Windows icon unchanged.
+
+## Calmer layout (next version)
+
+- The top bar has just **Scan folder…** and **Tools ▾**. Tools holds every job: Review, Find duplicates, Fill tags, Find missing info, genres and artwork, Check explicit content, Content to titles, Measure loudness, Frequency range, Sync with disk and Empty folders. The jobs that work on tracks are also in the right-click menu.
+- **Setup…** and **About** are behind **⚙** (top right). On a Mac, crate ▸ About is in the menu bar and ⌘, opens Setup.
+- **Cancel** appears in the status line only while a job can be stopped.
+- Library tab: one row with the search box and **Filter ▾** (content, favorites only, missing artist/title, low bitrate, clear filters, show the folder list). The button says how many filters are on, e.g. **Filter (2) ▾**.
+- The **Columns…** buttons are gone. Right-click a column heading to choose columns.
+- Playlists tab: one row, **Add playlist ▾** (import CSV, link, Spotify, paste, new empty), **Match again** and **Export ▾** (M3U8, copy files, songs I need as CSV). Comparing a song is on its right-click menu.
+- **Edit tags** folds away under a one-line header (it shows how many tracks are selected). Click it to open or close; the app remembers which.
