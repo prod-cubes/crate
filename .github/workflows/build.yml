@@ -9,6 +9,9 @@ on:
   push:
     tags: ["v*"]
 
+env:
+  FPCALC_VERSION: "1.6.2"      # Chromaprint's fpcalc, bundled in both apps (LGPL-2.1, see THIRD_PARTY_NOTICES.md)
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -19,10 +22,16 @@ jobs:
           python-version: "3.12"
       - name: Install build tools
         run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
+      - name: Get fpcalc (Chromaprint, for AcoustID), so users need not download it
+        shell: bash
+        run: |
+          curl -fsSL -o fpcalc.zip "https://github.com/acoustid/chromaprint/releases/download/v${FPCALC_VERSION}/chromaprint-fpcalc-${FPCALC_VERSION}-windows-x86_64.zip"
+          unzip -j -o fpcalc.zip "*/fpcalc.exe" -d tools
+          ./tools/fpcalc.exe -version
       - name: Build the .exe
         shell: bash
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed \
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --add-binary "tools/fpcalc.exe;." \
             --name "crate" --icon app.ico \
             --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py
@@ -43,9 +52,14 @@ jobs:
           python-version: "3.12"
       - name: Install build tools
         run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
+      - name: Get fpcalc (Chromaprint, for AcoustID), so users need not download it
+        run: |
+          curl -fsSL -o fpcalc.tgz "https://github.com/acoustid/chromaprint/releases/download/v${FPCALC_VERSION}/chromaprint-fpcalc-${FPCALC_VERSION}-macos-universal.tar.gz"
+          mkdir -p tools && tar xzf fpcalc.tgz -C tools --strip-components 1
+          ./tools/fpcalc -version
       - name: Build the app
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed \
+          python -m PyInstaller --noconfirm --clean --windowed --add-binary "tools/fpcalc:." \
             --name "crate" --icon app.icns \
             --add-data "explicit_words.txt:." --add-data "genres.txt:." --add-data "app.png:." --add-data "logo.png:." --add-data "fonts:fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py

@@ -227,6 +227,30 @@ def wordmark_image(text, color, scale):
     return img
 
 
+GEAR_PIXELS = (".....##.....",
+               ".##..##..##.",
+               ".##########.",
+               "..###..###..",
+               ".###....###.",
+               "####....####",
+               "####....####",
+               ".###....###.",
+               "..###..###..",
+               ".##########.",
+               ".##..##..##.",
+               ".....##.....")
+
+
+def gear_image(color, scale):
+    """The settings gear in the same pixel style as the wordmark (any font can show it)."""
+    img = tk.PhotoImage(width=12 * scale, height=12 * scale)
+    for y, row in enumerate(GEAR_PIXELS):
+        for x, c in enumerate(row):
+            if c == "#":
+                img.put(color, to=(x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
+    return img
+
+
 FONT_NAMES = ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont", "TkCaptionFont", "TkFixedFont")
 FONT_ORIGINAL = {}                           # what Tk chose for each font before we touched it
 FONT_FILES = {"Silkscreen": ("Silkscreen-Regular.ttf", "Silkscreen-Bold.ttf")}
@@ -383,8 +407,8 @@ def apply_font():
             _fit_ui_font(uf, fs, fw)
         except Exception:
             pass
-    global _COMPACT_FONT
-    _COMPACT_FONT = None
+    global _COMPACT_FONT, _LINK_FONT
+    _COMPACT_FONT = _LINK_FONT = None
 
 
 def set_font_choice(root, choice):
@@ -439,6 +463,10 @@ def apply_theme(root, mode):
     cf = compact_font()                                  # smaller buttons, for when the window is narrow
     style.configure("Compact.TButton", padding=(max(2, int(8 * UI_SCALE) + FONT_PAD["dx"]), max(1, int(3 * UI_SCALE) + FONT_PAD["dy"])), font=cf)
     style.configure("Compact.TCheckbutton", font=cf)
+    style.configure("Icon.TButton", padding=0)                       # the square gear button
+    lf = link_font()
+    style.configure("Link.TLabel", background=surf, foreground=mut, font=lf)
+    style.map("Link.TLabel", foreground=[("active", txt)])
     style.map("TButton", background=[("disabled", surf), ("pressed", P["press"]), ("active", P["hover"])],
               lightcolor=[("pressed", P["press"]), ("active", P["hover"])],
               darkcolor=[("pressed", P["press"]), ("active", P["hover"])],
@@ -547,7 +575,6 @@ TIPS = {
     "export": "Save this playlist for Serato or Rekordbox (M3U8), copy its files to a folder, or save the songs you still need.",
     "tools": "Every job crate can do on your library: review, duplicates, tags, genres, artwork, explicit check, loudness and more.",
     "filter": "Narrow the table: by content, favorites, missing tags or low bitrate. The number shows how many filters are on.",
-    "⚙": "Setup (theme, accounts and keys, listening options) and About.",
     "house": "Each creature has a room of its own and sometimes visits the others. Click one to say hi, or a bowl, or the floor of a room.",
     "pet info": "How tidy your library is, what would help most, recent meals and how it all works.",
     "columns": "Choose which columns the table shows and in what order.",
@@ -1059,6 +1086,21 @@ def wrap_to_window(win, *labels, margin=40):
 
 
 _COMPACT_FONT = None
+
+
+_LINK_FONT = None
+
+
+def link_font():
+    """The small font, underlined (for text that works like a link)."""
+    global _LINK_FONT
+    if _LINK_FONT is None:
+        try:
+            _LINK_FONT = compact_font().copy()
+            _LINK_FONT.configure(underline=True)
+        except Exception:
+            _LINK_FONT = compact_font()
+    return _LINK_FONT
 
 
 def compact_font():
@@ -1643,7 +1685,7 @@ class FfplayPlayer:
 
 AUDIO_MISSING = ("This needs the audio parts that come built into the downloaded app. Running from Python? Install them with:\n\n"
                  "    pip install av sounddevice numpy\n\n"
-                 "then restart the app. ⚙ → About shows what was found.")
+                 "then restart the app. about (bottom right) shows what was found.")
 
 
 def sound_output():
@@ -2331,6 +2373,8 @@ class App(tk.Tk):
         if "wordmark" in self.__dict__:
             self.wordmark_img = wordmark_image(WORDMARK_TEXT, P["muted"], max(2, int(round(2 * UI_SCALE))))
             self.wordmark.configure(image=self.wordmark_img)
+            self.gear_img = gear_image(P["text"], self.gear_scale)
+            self.setup_btn.configure(image=self.gear_img)
         self.draw_charts()
         if "pet" in self.__dict__:                       # the creature is drawn in this theme's colours
             self.pet_images, self.pet_shown = {}, None
@@ -2516,11 +2560,11 @@ class App(tk.Tk):
                 "Free software under the GNU GPL, version 3 or later (LICENSE, THIRD_PARTY_NOTICES.md).\n\n"
                 f"Your data folder (library database, settings, word list, genre list):\n{crate.data_dir()}\n\n"
                 "Built-in parts and helpers:\n"
-                f"    Audio reader (PyAV):   {('version ' + crate.pyav_version()) if crate.pyav() else 'missing'}\n"
+                f"    Audio reader (PyAV):   {('version ' + crate.pyav_version()) if crate.pyav() else 'missing (running from Python? pip install -r requirements.txt)'}\n"
                 f"    Sound output:   {sound_output()}\n"
                 f"    fpcalc  (AcoustID):   {found(crate.find_fpcalc())}\n"
                 f"    Audio transcription add-on:   {whisper}\n\n"
-                "fpcalc is only needed for AcoustID: put fpcalc.exe (or fpcalc) in a folder called “tools” next to the program.")
+                "Everything above is built into the downloaded app.")
         try:                                                  # the logo, as a name plate (a PNG, which Tk shows natively)
             plate = crate.resource_path("logo.png")
             if plate.exists():
@@ -2564,8 +2608,18 @@ class App(tk.Tk):
                                        self.fill_tools_menu, side="left")
         self.buttons.append(self.tools_btn)
         self.status = tk.StringVar(value="Ready")
-        self.setup_btn = bar.add_popup("⚙", lambda: self.post_menu(self.setup_btn, self.fill_gear_menu),
-                                       self.fill_gear_menu, side="right")
+        # Setup: a square button with a pixel gear, as tall as the other buttons
+        probe = ttk.Button(bar.frame, text="Scan folder…")
+        side = probe.winfo_reqheight()
+        probe.destroy()
+        holder = ttk.Frame(bar.frame, style="Bar.TFrame", width=side, height=side)
+        holder.pack_propagate(False)
+        self.gear_scale = max(2, int(round(2 * UI_SCALE)))
+        self.gear_img = gear_image(P["text"], self.gear_scale)
+        self.setup_btn = ttk.Button(holder, image=self.gear_img, style="Icon.TButton", command=self.on_setup)
+        self.setup_btn.pack(fill="both", expand=True)
+        tip_bind(self.setup_btn, TIPS["setup"])
+        bar.add_widget(holder, widths=(side, side), side="right")
         if sys.platform == "darwin":                       # the Mac menu bar: crate ▸ About, and ⌘, opens Setup
             try:
                 mb = tk.Menu(self)
@@ -2589,6 +2643,12 @@ class App(tk.Tk):
         self.wordmark_img = wordmark_image(WORDMARK_TEXT, P["muted"], max(2, int(round(2 * UI_SCALE))))
         mark = ttk.Label(strip, image=self.wordmark_img, style="Bar.TLabel")
         mark.pack(side="right", padx=(12, 0))                # the name of the app, in the logo's letters, at the right
+        about = ttk.Label(strip, text="about", style="Link.TLabel", cursor="hand2")
+        about.pack(side="right", padx=(12, 0))
+        about.bind("<Button-1>", lambda e: self.on_about())
+        about.bind("<Enter>", lambda e: about.state(["active"]))
+        about.bind("<Leave>", lambda e: about.state(["!active"]))
+        tip_bind(about, TIPS["about"])
         self.wordmark = mark
         tip_bind(mark, f"{crate.APP_NAME}, version {crate.VERSION}")
         self.status_lbl = ttk.Label(strip, textvariable=self.status, style="Bar.TLabel", anchor="w")
@@ -2711,7 +2771,7 @@ class App(tk.Tk):
         layout_edit_panel(edit, self.fields, [("Apply to selected", self.on_apply_tags)], self.sel_path, self.menus)
         self.update_edit_toggle(0)
 
-    # ---- the menus behind the top bar's Tools and ⚙ buttons and the Library's Filter button
+    # ---- the menus behind the top bar's Tools button and the Library's Filter button
     def post_menu(self, button, fill):
         """Open a drop-down menu under a button, filled fresh each time by fill(menu)."""
         m = getattr(button, "drop_menu", None)
@@ -2738,11 +2798,6 @@ class App(tk.Tk):
                 m.add_separator()
             for label, cmd in group:
                 m.add_command(label=label, command=cmd, state=state)
-
-    def fill_gear_menu(self, m):
-        m.delete(0, "end")
-        m.add_command(label="Setup…", command=self.on_setup)
-        m.add_command(label=f"About {crate.APP_NAME}", command=self.on_about)
 
     def fill_filter_menu(self, m):
         m.delete(0, "end")
@@ -4003,14 +4058,13 @@ class App(tk.Tk):
         win.transient(self)
         win.grab_set()
         intro = ("AcoustID identifies a song from its audio. It is used to name tracks that have no useful title and, in "
-                 "Tools → Find genres, to look up each song's genres. It needs two free things, set up once:\n\n"
-                 "1.  fpcalc: a small program that listens to a track and makes a fingerprint. Download the Windows zip from "
-                 "the Chromaprint page, unzip it, and put fpcalc.exe in a folder named “tools” next to crate.py (or anywhere on your PATH).\n\n"
-                 "2.  An AcoustID APPLICATION key. Log in on acoustid.org, choose to register a new application (any name "
+                 "Tools → Find genres, to look up each song's genres. It needs one free thing, set up once:\n\n"
+                 "An AcoustID APPLICATION key. Log in on acoustid.org, choose to register a new application (any name "
                  "will do), and copy the key shown for that application.\n"
                  "     Careful: the key on your profile's “API key” page is your USER key. It looks the same but is rejected here "
                  "with “invalid API key”.\n\n"
-                 "The key is saved in a small settings file in the app's data folder.")
+                 "The key is saved in a small settings file in the app's data folder. (The fingerprint tool, fpcalc, is built "
+                 "into the downloaded app. Running from Python, put fpcalc from acoustid.org/chromaprint on your PATH.)")
         ttk.Label(win, text=intro, justify="left", padding=12, wraplength=int(640 * UI_SCALE)).pack(anchor="w")
         fp_var, key_var, result_var = tk.StringVar(), tk.StringVar(value=crate.acoustid_key()), tk.StringVar()
 
@@ -4047,8 +4101,9 @@ class App(tk.Tk):
         btns.pack(fill="x")
         ttk.Button(btns, text="Register an application (get a key)",
                    command=lambda: webbrowser.open("https://acoustid.org/new-application")).pack(side="left")
-        ttk.Button(btns, text="Chromaprint (fpcalc) download",
-                   command=lambda: webbrowser.open("https://acoustid.org/chromaprint")).pack(side="left", padx=6)
+        if not crate.find_fpcalc():                                     # only when running from Python without it
+            ttk.Button(btns, text="Chromaprint (fpcalc) download",
+                       command=lambda: webbrowser.open("https://acoustid.org/chromaprint")).pack(side="left", padx=6)
         ttk.Button(btns, text="Close", command=win.destroy).pack(side="right")
         ttk.Button(btns, text="Save and test the key", command=save, style="Accent.TButton").pack(side="right", padx=6)
         win.bind("<Escape>", lambda e: win.destroy())
@@ -5321,9 +5376,9 @@ class App(tk.Tk):
     def explain_fpcalc(self):
         if messagebox.askyesno(
                 "Check audio",
-                "Listening to the files needs a small free tool called fpcalc (part of Chromaprint).\n\nDownload it, unzip it, "
-                "and put fpcalc.exe in a folder named “tools” next to this program (or anywhere on your PATH), then try "
-                "again. The same tool also powers the optional online artist guessing.\n\nOpen the download page now?"):
+                "Listening to the files needs fpcalc (part of Chromaprint). It is built into the downloaded app, but was not "
+                "found here (running from Python?).\n\nDownload it, unzip it, and put fpcalc on your PATH or in a folder named "
+                "“tools” next to this program, then try again.\n\nOpen the download page now?"):
             webbrowser.open("https://acoustid.org/chromaprint")
 
     # ---- moving and deleting

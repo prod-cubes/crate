@@ -8,7 +8,7 @@ If it saves you time, you can support it with a donation: [donate on PayPal](htt
 Tidy a DJ music library (Serato / Rekordbox friendly): scan, find duplicates, fill missing tags, guess artists,
 find genres and cover art from the audio, check explicit content, measure loudness, play tracks, rename and move files.
 
-Choose a look in **⚙ → Setup… → Colours**: **Midnight** (navy and purple), **Sapphire** (blue and violet), **Forest** (deep green), **Ember** (warm charcoal and orange), **Slate** (cool grey and blue), **High contrast** (black, white and yellow), **Light** (lavender) or **Paper** (warm cream). Every theme is checked for readable text, buttons, selection and charts. The choice is remembered.
+Choose a look in **Setup (the gear, top right) → Colours**: **Midnight** (navy and purple), **Sapphire** (blue and violet), **Forest** (deep green), **Ember** (warm charcoal and orange), **Slate** (cool grey and blue), **High contrast** (black, white and yellow), **Light** (lavender) or **Paper** (warm cream). Every theme is checked for readable text, buttons, selection and charts. The choice is remembered.
 
 On the **Duplicates** tab, right-click a track (or press Space) to unmark it, keep only the ones you pick, or move or delete just those.
 
@@ -68,9 +68,9 @@ right-click the app, choose **Open**, then **Open** again. If it still refuses: 
 crate reads and plays audio by itself: the ffmpeg libraries come built in (through PyAV), so you do **not** need to
 install ffmpeg. Playback, loudness, frequency range, the waveform, cover previews and the transcription check all use them.
 
-The one optional helper is `fpcalc` (Chromaprint), for audio fingerprints (**Setup → AcoustID key…**). The app finds it
-on your PATH, or put `fpcalc.exe` in a folder called **`tools`** next to the program. Open **⚙ → About** to see what
-was found.
+`fpcalc` (Chromaprint), for audio fingerprints (**Setup → AcoustID key…**), is built into the downloaded app too. When
+running from Python, put it on your PATH or in a folder called **`tools`** next to the program. Click **about** (bottom
+right) to see what was found.
 
 (If the built-in reader is missing or cannot read a file, crate still uses an installed ffmpeg/ffplay as a fallback.)
 
@@ -178,7 +178,7 @@ You then review a table of the suggestions: how sure it is, where it came from (
 
 The review window has an optional checkbox, **Also put each track's other possible genres in its Grouping tag**. Genre itself always gets one clean value; with the box ticked, a track that also has other well-supported genres gets, for example, `Also: Drill, UK Drill` in Grouping (this replaces what Grouping has now, so leave it off if you already use Grouping for something else). See "Genre and Grouping in Serato and Rekordbox" below for why Genre stays a single value.
 
-**You need:** the free AcoustID key (the same one as optional artist guessing; set it up in **⚙ → Setup… → AcoustID key…**) and the small free **fpcalc** tool (put `fpcalc.exe` in a folder named `tools` next to the program). It runs in the background at roughly 2 to 3 seconds per track (MusicBrainz allows one request a second), Cancel keeps what was found, and anything looked up is remembered, so repeating a scan is quick.
+**You need:** the free AcoustID key (the same one as optional artist guessing; set it up in **Setup → AcoustID key…**) and the small free **fpcalc** tool (built into the downloaded app). It runs in the background at roughly 2 to 3 seconds per track (MusicBrainz allows one request a second), Cancel keeps what was found, and anything looked up is remembered, so repeating a scan is quick.
 
 **genres.txt** (keep it next to `crate.py`; the packaged app copies it into its data folder) is a plain text list, one genre per line: `Genre name | Parent genre | other spellings`. Edit it to add genres, rename them (the first column is what is written to your files) or delete ones you never use.
 
@@ -186,9 +186,10 @@ The review window has an optional checkbox, **Also put each track's other possib
 
 Serato and Rekordbox cannot show this app's **Content** column, because it is stored in this app and not inside your music files. Serato does show the title, and its Comment and Grouping columns (read from the file's tags). To see Clean / Explicit there, use **Content in titles…** (or right-click > **Add Clean / Explicit to the title…**). It adds "(Clean)" or "(Explicit)" to the title tag of tracks whose Content you have set. Choose the style (`Song (Clean)`, `Song [Clean]` or `Song - Clean`), whether explicit tracks are called Explicit or Dirty or left unlabelled, and whether to work on the selected tracks or every track marked Clean or Explicit. You review every new title first. A title that already says Clean, Explicit or Dirty is left alone, and **Remove the labels** undoes it. File names are not changed.
 
-## Setup (⚙, top right)
+## Setup (the gear, top right)
 
-The **⚙** button opens **Setup…** and **About**. On a Mac, ⌘, also opens Setup. Setup keeps the one-time set-ups in one place that is always visible: **AcoustID key…**, **Spotify connection…**, **Test audio transcription (Whisper)…**, and shortcuts to edit the genre list, edit the explicit-word list and open the data folder.
+The square gear button opens **Setup**. On a Mac, ⌘, also opens it. **about** (underlined, bottom right) shows the
+version, your data folder and the built-in parts. Setup keeps the one-time set-ups in one place that is always visible: **AcoustID key…**, **Spotify connection…**, **Test audio transcription (Whisper)…**, and shortcuts to edit the genre list, edit the explicit-word list and open the data folder.
 
 ### The AcoustID key
 
@@ -575,7 +576,7 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 ## Calmer layout (next version)
 
 - The top bar has just **Scan folder…** and **Tools ▾**. Tools holds every job: Review, Find duplicates, Fill tags, Find missing info, genres and artwork, Check explicit content, Content to titles, Measure loudness, Frequency range, Sync with disk and Empty folders. The jobs that work on tracks are also in the right-click menu.
-- **Setup…** and **About** are behind **⚙** (top right). On a Mac, crate ▸ About is in the menu bar and ⌘, opens Setup.
+- **Setup** is a square gear button (top right); **about** is an underlined link at the bottom right. On a Mac, crate ▸ About is in the menu bar and ⌘, opens Setup.
 - **Cancel** appears in the status line only while a job can be stopped.
 - Library tab: one row with the search box and **Filter ▾** (content, favorites only, missing artist/title, low bitrate, clear filters, show the folder list). The button says how many filters are on, e.g. **Filter (2) ▾**.
 - The **Columns…** buttons are gone. Right-click a column heading to choose columns.
@@ -588,5 +589,6 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 - Playback runs inside the app: pausing and jumping around in a track is instant instead of restarting a player program.
 - Loudness, frequency range and the transcription check give exactly the same results as before (checked on MP3, FLAC,
   M4A, OGG and WAV files), so measurements you already have stay valid.
-- **⚙ → About** shows the audio reader's version and which speakers are used. An installed ffmpeg is still used as a
+- **about** shows the audio reader's version and which speakers are used. An installed ffmpeg is still used as a
   fallback if the built-in reader cannot open a file.
+- **fpcalc** (for AcoustID) is now built into the downloaded app as well, so the only setup left for AcoustID is the free key.
