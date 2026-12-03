@@ -45,6 +45,12 @@ ffmpeg does not have to be installed. `faster-whisper` (the audio-transcription 
 Prefer a folder over one file? Run `build_windows.bat folder`. It starts a little faster and antivirus programs
 are less suspicious of it. You then share the whole folder `dist\crate`.
 
+The download on the Releases page is an installer, **`crate-windows-setup.exe`**, made by the GitHub build with
+[Inno Setup](https://jrsoftware.org/isinfo.php) from the folder version and `crate.iss`. It installs for your user
+only (no administrator prompt), adds crate to the Start menu and to Settings → Apps for uninstalling, and opens fast
+because nothing has to unpack at each start. Your library and settings (in `%APPDATA%\crate`) are kept when you update
+or uninstall. To make it yourself: `build_windows.bat folder`, then `ISCC.exe /DAppVersion=1.3 crate.iss`.
+
 **Windows may warn you** ("Windows protected your PC") because the program is not code-signed, which costs money.
 Click **More info → Run anyway**. If an antivirus quarantines the one-file version, use the folder version.
 
@@ -593,3 +599,4 @@ The app is now simply called **crate** (no period, so it is safe in file names).
   fallback if the built-in reader cannot open a file.
 - **fpcalc** (for AcoustID) is now built into the downloaded app as well, so the only setup left for AcoustID is the free key.
 - The **Whisper speech model** (base size) is built into the downloaded app, so the transcription check works offline from the first use. Larger sizes chosen in Setup are still downloaded once.
+- **Windows download is now an installer** (`crate-windows-setup.exe`): Start menu entry, uninstaller in Settings → Apps, no administrator prompt, and quick to open (the old one-file .exe unpacked itself at every start).

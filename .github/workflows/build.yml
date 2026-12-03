@@ -33,20 +33,36 @@ jobs:
           curl -fsSL -o fpcalc.zip "https://github.com/acoustid/chromaprint/releases/download/v${FPCALC_VERSION}/chromaprint-fpcalc-${FPCALC_VERSION}-windows-x86_64.zip"
           unzip -j -o fpcalc.zip "*/fpcalc.exe" -d tools
           ./tools/fpcalc.exe -version
-      - name: Build the .exe
+      - name: Build the program folder
         shell: bash
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --add-binary "tools/fpcalc.exe;." --add-data "models;models" \
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --add-binary "tools/fpcalc.exe;." --add-data "models;models" \
             --name "crate" --icon app.ico \
             --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py
-      - name: Name the download
-        shell: bash
-        run: mv dist/crate.exe dist/crate-windows.exe
+      - name: Make the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path crate.py -Pattern '^VERSION = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$version" crate.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Check the installer works (silent install, then look at what it put in place)
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\crate-install-test"
+          Start-Process -Wait -FilePath dist\crate-windows-setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$dir"
+          foreach ($f in "crate.exe", "_internal\fpcalc.exe", "_internal\models\whisper-base\model.bin") {
+            if (-not (Test-Path "$dir\$f")) { Write-Error "missing after install: $f"; exit 1 }
+          }
+          & "$dir\_internal\fpcalc.exe" -version
+          Start-Process -Wait -FilePath "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES"
+          (Get-Item dist\crate-windows-setup.exe).Length / 1MB
       - uses: actions/upload-artifact@v4
         with:
           name: crate-windows
-          path: dist/crate-windows.exe
+          path: dist/crate-windows-setup.exe
 
   mac:
     runs-on: macos-latest        # Apple-silicon Mac. For older Intel Macs build with build_mac.sh on an Intel Mac.
