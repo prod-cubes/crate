@@ -18,7 +18,7 @@ crate is free software under the GNU General Public License, version 3 or (at yo
 
 - **ffmpeg / ffplay** ([ffmpeg.org](https://ffmpeg.org)): only a fallback now (the libraries are built in through PyAV). If an installed copy is found, crate can run it as a separate program.
 - **Chromaprint / fpcalc** ([acoustid.org/chromaprint](https://acoustid.org/chromaprint)): LGPL-2.1-or-later. The official fpcalc program (version 1.6.2, unmodified) is included in the downloaded apps and run as a separate program. Its source code is at https://github.com/acoustid/chromaprint.
-- **faster-whisper** (optional add-on): MIT.
+- **faster-whisper**: MIT. The **Whisper "base" speech model** (OpenAI Whisper, MIT; converted for faster-whisper by SYSTRAN, MIT, https://huggingface.co/Systran/faster-whisper-base) is included in the downloaded apps.
 
 ## Font
 

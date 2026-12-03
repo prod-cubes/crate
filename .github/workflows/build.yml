@@ -22,6 +22,11 @@ jobs:
           python-version: "3.12"
       - name: Install build tools
         run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
+      - name: Get the speech model (Whisper base), so the transcription check works offline from the start
+        shell: bash
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-base', local_dir='models/whisper-base', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*'])"
+          rm -rf models/whisper-base/.cache && ls -la models/whisper-base
       - name: Get fpcalc (Chromaprint, for AcoustID), so users need not download it
         shell: bash
         run: |
@@ -31,7 +36,7 @@ jobs:
       - name: Build the .exe
         shell: bash
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --add-binary "tools/fpcalc.exe;." \
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --add-binary "tools/fpcalc.exe;." --add-data "models;models" \
             --name "crate" --icon app.ico \
             --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py
@@ -52,6 +57,11 @@ jobs:
           python-version: "3.12"
       - name: Install build tools
         run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
+      - name: Get the speech model (Whisper base), so the transcription check works offline from the start
+        shell: bash
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-base', local_dir='models/whisper-base', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*'])"
+          rm -rf models/whisper-base/.cache && ls -la models/whisper-base
       - name: Get fpcalc (Chromaprint, for AcoustID), so users need not download it
         run: |
           curl -fsSL -o fpcalc.tgz "https://github.com/acoustid/chromaprint/releases/download/v${FPCALC_VERSION}/chromaprint-fpcalc-${FPCALC_VERSION}-macos-universal.tar.gz"
@@ -59,7 +69,7 @@ jobs:
           ./tools/fpcalc -version
       - name: Build the app
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --add-binary "tools/fpcalc:." \
+          python -m PyInstaller --noconfirm --clean --windowed --add-binary "tools/fpcalc:." --add-data "models:models" \
             --name "crate" --icon app.icns \
             --add-data "explicit_words.txt:." --add-data "genres.txt:." --add-data "app.png:." --add-data "logo.png:." --add-data "fonts:fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py

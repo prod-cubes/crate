@@ -592,3 +592,4 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 - **about** shows the audio reader's version and which speakers are used. An installed ffmpeg is still used as a
   fallback if the built-in reader cannot open a file.
 - **fpcalc** (for AcoustID) is now built into the downloaded app as well, so the only setup left for AcoustID is the free key.
+- The **Whisper speech model** (base size) is built into the downloaded app, so the transcription check works offline from the first use. Larger sizes chosen in Setup are still downloaded once.

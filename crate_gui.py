@@ -227,27 +227,29 @@ def wordmark_image(text, color, scale):
     return img
 
 
-GEAR_PIXELS = (".....##.....",
-               ".##..##..##.",
-               ".##########.",
-               "..###..###..",
-               ".###....###.",
-               "####....####",
-               "####....####",
-               ".###....###.",
-               "..###..###..",
-               ".##########.",
-               ".##..##..##.",
-               ".....##.....")
-
-
 def gear_image(color, scale):
-    """The settings gear in the same pixel style as the wordmark (any font can show it)."""
-    img = tk.PhotoImage(width=12 * scale, height=12 * scale)
-    for y, row in enumerate(GEAR_PIXELS):
-        for x, c in enumerate(row):
-            if c == "#":
-                img.put(color, to=(x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
+    """The settings gear: a round body with a hole and eight even teeth, drawn on a (12 x scale) pixel square so it is
+    crisp at any size and does not depend on the font having a gear symbol."""
+    n = 12 * scale
+    k = n / 24.0                                           # the shape is designed on a 24 x 24 grid
+    body, hole, tip, half = 7.6 * k, 3.4 * k, 11.4 * k, 1.9 * k
+    c = (n - 1) / 2
+    axes = [(math.cos(math.pi * i / 4), math.sin(math.pi * i / 4)) for i in range(8)]
+    img = tk.PhotoImage(width=n, height=n)
+    for y in range(n):
+        run = None
+        for x in range(n + 1):
+            on = False
+            if x < n:
+                dx, dy = x - c, y - c
+                d = math.hypot(dx, dy)
+                on = hole < d <= body or (body < d <= tip and any(
+                    dx * ax + dy * ay > 0 and abs(dy * ax - dx * ay) <= half for ax, ay in axes))
+            if on and run is None:
+                run = x
+            elif not on and run is not None:
+                img.put(color, to=(run, y, x, y + 1))
+                run = None
     return img
 
 
@@ -466,7 +468,7 @@ def apply_theme(root, mode):
     style.configure("Icon.TButton", padding=0)                       # the square gear button
     lf = link_font()
     style.configure("Link.TLabel", background=surf, foreground=mut, font=lf)
-    style.map("Link.TLabel", foreground=[("active", txt)])
+    style.map("Link.TLabel", foreground=[("active", P["accent"])], background=[("active", surf)])   # only the text lights up
     style.map("TButton", background=[("disabled", surf), ("pressed", P["press"]), ("active", P["hover"])],
               lightcolor=[("pressed", P["press"]), ("active", P["hover"])],
               darkcolor=[("pressed", P["press"]), ("active", P["hover"])],
@@ -4710,8 +4712,9 @@ class App(tk.Tk):
         if not messagebox.askyesno(
                 "Verify with audio transcription",
                 f"Listen to {len(targets)} track(s) and check them for explicit words?\n\n"
-                "The first run downloads a speech model (roughly 150 MB), so you need internet once; "
-                "after that it runs offline. Listening to a whole song takes very roughly 30 to 90 seconds on a typical "
+                + ("The speech model is built in, so this works offline. " if crate.bundled_whisper(crate.whisper_model_name()) else
+                   "The first run downloads a speech model, so you need internet once; after that it runs offline. ") +
+                "Listening to a whole song takes very roughly 30 to 90 seconds on a typical "
                 "PC, but with “Faster audio check” on (Setup menu) it first reads the song's online lyrics: a song with no "
                 "flagged words (outside rap and hip hop) is marked Clean without listening, and for the rest it listens "
                 "only to the parts the lyrics flag. Tracks are done one at a time, and Cancel keeps the ones already finished.\n\n"

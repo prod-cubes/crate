@@ -13,3 +13,5 @@ dist/
 
 # macOS
 .DS_Store
+models/
+tools/

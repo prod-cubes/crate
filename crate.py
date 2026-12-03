@@ -1031,7 +1031,7 @@ def whisper_hint(exc):
         return "ffmpeg was not found. Install it (for example: winget install Gyan.FFmpeg) and restart the app."
     if any(w in text for w in ("connection", "huggingface", "offline", "timed out", "localentrynotfound", "max retries",
                                "getaddrinfo", "name resolution", "ssl")):
-        return ("The speech model could not be downloaded. It needs the internet the first time (about 150 MB). "
+        return ("The speech model could not be downloaded. The default size is built into the app; other sizes need the internet the first time. "
                 "Check your connection, then try again.")
     if "memory" in text or "bad allocation" in text:
         return "The computer ran out of memory. Close other programs, or choose a smaller speech model in Setup > Speech model size."
@@ -1044,8 +1044,15 @@ def whisper_hint(exc):
     return ""
 
 
+def bundled_whisper(name):
+    """The folder of a speech model shipped inside the app (models/whisper-<size>), or None. The downloaded app carries
+    the default size, so it works offline from the start; other sizes are downloaded the first time they are used."""
+    d = resource_path(f"models/whisper-{name}")
+    return d if (d / "model.bin").is_file() else None
+
+
 def load_whisper():
-    """Load the speech model once (first use downloads it). Needs: pip install faster-whisper"""
+    """Load the speech model once (built into the app, or downloaded on first use). Needs: pip install faster-whisper"""
     global _WHISPER, _WHISPER_NAME
     name = whisper_model_name()
     if _WHISPER is None or _WHISPER_NAME != name:
@@ -1058,7 +1065,8 @@ def load_whisper():
         except ImportError as e:
             raise AudioCheckError("loading faster-whisper", e)
         try:
-            _WHISPER = WhisperModel(name, device=WHISPER_DEVICE, compute_type=WHISPER_COMPUTE)
+            local = bundled_whisper(name)
+            _WHISPER = WhisperModel(str(local) if local else name, device=WHISPER_DEVICE, compute_type=WHISPER_COMPUTE)
             _WHISPER_NAME = name
         except Exception as e:
             raise AudioCheckError("loading the speech model", e)
@@ -1236,7 +1244,7 @@ def diagnose_whisper(say=None):
                     f"{type(first).__name__}: {first}); the app now skips the filter automatically")
 
     if step("faster-whisper is installed", installed) and step("The audio reader", reader) \
-            and step("The speech model loads (the first time it is downloaded)", lambda: f"{whisper_model_name()} model on {WHISPER_DEVICE}" if load_whisper() else "") \
+            and step("The speech model loads", lambda: f"{whisper_model_name()} model on {WHISPER_DEVICE}" + (" (built in)" if bundled_whisper(whisper_model_name()) else "") if load_whisper() else "") \
             and step("A test sound can be read", make_sound):
         step("The model can listen to it", listen)
     return steps
