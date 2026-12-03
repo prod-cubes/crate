@@ -579,7 +579,10 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 
 - Mac icon is now a rounded square, the shape macOS expects, so it lines up with other apps in the Dock. Windows icon unchanged.
 
-## Calmer layout (next version)
+## Version 1.3 (build 2026-12-02 a)
+
+**Calmer layout**
+
 
 - The top bar has just **Scan folder…** and **Tools ▾**. Tools holds every job: Review, Find duplicates, Fill tags, Find missing info, genres and artwork, Check explicit content, Content to titles, Measure loudness, Frequency range, Sync with disk and Empty folders. The jobs that work on tracks are also in the right-click menu.
 - **Setup** is a square gear button (top right); **about** is an underlined link at the bottom right. On a Mac, crate ▸ About is in the menu bar and ⌘, opens Setup.
@@ -589,7 +592,7 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 - Playlists tab: one row, **Add playlist ▾** (import CSV, link, Spotify, paste, new empty), **Match again** and **Export ▾** (M3U8, copy files, songs I need as CSV). Comparing a song is on its right-click menu.
 - **Edit tags** folds away under a one-line header (it shows how many tracks are selected). Click it to open or close; the app remembers which.
 
-## No more ffmpeg to install (next version)
+**Nothing extra to install**
 
 - crate now reads and plays audio with the ffmpeg libraries built into the app (PyAV), so nobody has to install ffmpeg.
 - Playback runs inside the app: pausing and jumping around in a track is instant instead of restarting a player program.
