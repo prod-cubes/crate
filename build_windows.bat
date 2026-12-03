@@ -20,7 +20,7 @@ if errorlevel 1 (
 )
 
 echo Step 1 of 3: installing the build tools...
-py -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper
+py -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
 if errorlevel 1 goto :fail
 
 if not exist app.ico (
@@ -33,7 +33,7 @@ echo.
 echo Step 2 of 3: building. This takes a minute or two...
 py -m PyInstaller --noconfirm --clean %MODE% --windowed ^
     --name "crate" --icon app.ico ^
-    --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av ^
+    --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data ^
     crate_gui.py
 if errorlevel 1 goto :fail
 

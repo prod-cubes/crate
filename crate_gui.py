@@ -3,8 +3,8 @@
 """crate: desktop app for tidying a DJ music library (works alongside Serato / Rekordbox).
 
 Run from source:   python crate_gui.py        (keep crate.py in the same folder)
-Needs:             pip install mutagen send2trash
-                   ffmpeg (loudness + playback; ffplay ships with it). See README.md to build the .exe / .dmg.
+Needs:             pip install -r requirements.txt   (mutagen, send2trash, av, sounddevice, numpy)
+                   See README.md to build the .exe / .dmg.
 Your data (library database, settings, word list) lives in the folder shown under "About".
 """
 import os
@@ -1447,8 +1447,126 @@ class SeekBar(tk.Canvas):
         self.create_oval(x - r, y - r, x + r, y + r, fill=P["text"], outline=P[self.bg_key], width=2)
 
 
-class Player:
-    """Plays audio through ffplay (installed with ffmpeg). Pause and seek restart ffplay at an offset."""
+class InsidePlayer:
+    """Plays audio inside the app: PyAV decodes the file and sounddevice sends it to the speakers, on a thread of its own.
+    Pause and seek start the decoder again at the new spot (quick: there is no other program to start)."""
+    BLOCK = 2048                       # frames handed to the sound card at a time: small, so stopping is immediate
+    _ok = None
+
+    def __init__(self):
+        self.path = None
+        self.duration = 0.0
+        self.offset = 0.0              # where (seconds) the current run started
+        self.paused = False
+        self.paused_at = 0.0
+        self.error = None              # why the last run stopped, when it failed
+        self.thread = self.halt = None
+        self.frames, self.rate, self.latency, self.finished = 0, 44100, 0.0, False
+
+    @classmethod
+    def available(cls):
+        if cls._ok is None:
+            try:
+                import av  # noqa: F401
+                import numpy  # noqa: F401
+                import sounddevice as sd
+                sd.query_devices(kind="output")
+                cls._ok = True
+            except Exception:
+                cls._ok = False
+        return cls._ok
+
+    def _run(self, path, start, halt):
+        import numpy as np
+        import sounddevice as sd
+        out = None
+        try:
+            rate = int(sd.query_devices(kind="output")["default_samplerate"] or 44100)
+            out = sd.OutputStream(samplerate=rate, channels=2, dtype="float32")
+            out.start()
+            self.rate, self.latency = rate, float(out.latency or 0.0)
+            for a in crate.iter_pcm(path, rate, channels=2, start=start, stop=halt.is_set):
+                for i in range(0, len(a), self.BLOCK):
+                    if halt.is_set():
+                        return
+                    chunk = np.ascontiguousarray(a[i:i + self.BLOCK])
+                    out.write(chunk)
+                    self.frames += len(chunk)
+            if not halt.is_set():
+                out.stop()                                     # lets the last bit of sound play out
+                self.finished = True
+        except Exception as e:
+            if not halt.is_set():
+                self.error = f"{type(e).__name__}: {e}"
+        finally:
+            if out is not None:
+                try:
+                    if halt.is_set():
+                        out.abort()
+                    out.close()
+                except Exception:
+                    pass
+
+    def _halt(self):
+        if self.halt is not None:
+            self.halt.set()
+        if self.thread is not None:
+            self.thread.join(timeout=1.0)
+        self.thread = self.halt = None
+
+    def _spawn(self, start):
+        self._halt()
+        self.offset, self.frames, self.finished, self.error, self.paused = start, 0, False, None, False
+        self.halt = threading.Event()
+        self.thread = threading.Thread(target=self._run, args=(self.path, start, self.halt), daemon=True)
+        self.thread.start()
+
+    def play(self, path, duration, start=0.0):
+        self.path, self.duration = path, float(duration or 0)
+        self._spawn(start)
+
+    def is_playing(self):
+        return self.thread is not None and self.thread.is_alive() and not self.paused
+
+    def ended(self):
+        return self.finished and not self.paused
+
+    def position(self):
+        if self.paused:
+            return self.paused_at
+        if self.thread is None:
+            return 0.0
+        pos = self.offset + max(0.0, self.frames / self.rate - self.latency)
+        return min(pos, self.duration) if self.duration else pos
+
+    def pause(self):
+        if self.is_playing():
+            self.paused_at = self.position()
+            self._halt()
+            self.paused = True
+
+    def resume(self):
+        if self.paused:
+            self._spawn(self.paused_at)
+
+    def seek(self, pos):
+        if not self.path:
+            return
+        if self.paused:
+            self.paused_at = pos
+        else:
+            self._spawn(pos)
+
+    def stop(self):
+        self._halt()
+        self.paused = False
+        self.path = None
+
+
+class FfplayPlayer:
+    """The fallback when PyAV or sounddevice is missing: plays audio through the ffplay program (installed with ffmpeg).
+    Pause and seek restart ffplay at an offset."""
+    error = None
 
     def __init__(self):
         self.proc = None
@@ -1521,6 +1639,30 @@ class Player:
         self._kill()
         self.paused = False
         self.path = None
+
+
+AUDIO_MISSING = ("This needs the audio parts that come built into the downloaded app. Running from Python? Install them with:\n\n"
+                 "    pip install av sounddevice numpy\n\n"
+                 "then restart the app. ⚙ → About shows what was found.")
+
+
+def sound_output():
+    """The speakers the app plays through, for the About window."""
+    if not InsidePlayer.available():
+        return f"ffplay {crate.find_tool('ffplay')}" if FfplayPlayer.available() else "not available"
+    try:
+        import sounddevice as sd
+        return sd.query_devices(kind="output")["name"]
+    except Exception as e:
+        return f"not available ({e})"
+
+
+def Player():
+    """The player to use: the one inside the app, or ffplay when that cannot run here."""
+    return InsidePlayer() if InsidePlayer.available() else FfplayPlayer()
+
+
+Player.available = lambda: InsidePlayer.available() or FfplayPlayer.available()
 
 
 class ReviewWindow:
@@ -2373,13 +2515,12 @@ class App(tk.Tk):
         text = (f"{crate.APP_NAME}      version {crate.VERSION}, build {crate.BUILD}\n"
                 "Free software under the GNU GPL, version 3 or later (LICENSE, THIRD_PARTY_NOTICES.md).\n\n"
                 f"Your data folder (library database, settings, word list, genre list):\n{crate.data_dir()}\n\n"
-                "Helper programs:\n"
-                f"    ffmpeg  (loudness):   {found(crate.find_tool('ffmpeg'))}\n"
-                f"    ffplay  (playback):   {found(crate.find_tool('ffplay'))}\n"
+                "Built-in parts and helpers:\n"
+                f"    Audio reader (PyAV):   {('version ' + crate.pyav_version()) if crate.pyav() else 'missing'}\n"
+                f"    Sound output:   {sound_output()}\n"
                 f"    fpcalc  (AcoustID):   {found(crate.find_fpcalc())}\n"
                 f"    Audio transcription add-on:   {whisper}\n\n"
-                "If a helper is missing, install ffmpeg (on Windows: winget install Gyan.FFmpeg) or put ffmpeg.exe, "
-                "ffplay.exe and fpcalc.exe\nin a folder called “tools” next to the program.")
+                "fpcalc is only needed for AcoustID: put fpcalc.exe (or fpcalc) in a folder called “tools” next to the program.")
         try:                                                  # the logo, as a name plate (a PNG, which Tk shows natively)
             plate = crate.resource_path("logo.png")
             if plate.exists():
@@ -2965,11 +3106,8 @@ class App(tk.Tk):
     # ----------------------------------------------------------- playback
     def play_row(self, r, start=0.0):
         if not Player.available():
-            messagebox.showerror(
-                "ffplay not found",
-                "Playback uses ffplay, which comes with ffmpeg.\n\n"
-                "Install ffmpeg (on Windows: winget install Gyan.FFmpeg), then restart the app. You can also put "
-                "ffplay.exe in a folder called “tools” next to the program. ⚙ → About shows where the app looked.")
+            messagebox.showerror("Can't play audio", "Playback could not start: no sound output was found, or a part "
+                                 "of the app is missing.\n\n" + AUDIO_MISSING)
             return
         if not Path(r["path"]).exists():
             messagebox.showerror("File missing", f"This file no longer exists:\n{r['path']}")
@@ -3061,6 +3199,10 @@ class App(tk.Tk):
 
     def tick(self):
         p = self.player
+        if p.path and p.error:
+            why = p.error
+            self.stop_play()
+            self.status.set(f"Could not play that track: {why}")
         if p.path and p.ended():
             self.stop_play()
         frac, label = 0.0, "0:00 / 0:00"
@@ -4288,8 +4430,8 @@ class App(tk.Tk):
             if not self.rows:
                 messagebox.showinfo("Loudness", "Nothing to measure. Scan a folder first.")
             return
-        if crate.find_tool("ffmpeg") is None:
-            messagebox.showerror("ffmpeg not found", "Loudness analysis needs ffmpeg.\n\n" + 'Install ffmpeg (on Windows: winget install Gyan.FFmpeg), then restart the app. You can also put ffmpeg.exe, ffplay.exe and fpcalc.exe in a folder called “tools” next to the program. ⚙ → About shows where the app looked.')
+        if not crate.can_decode():
+            messagebox.showerror("Can't read audio", "Measuring loudness needs the app's audio reader.\n\n" + AUDIO_MISSING)
             return
 
         save_tags = bool(crate.load_settings().get("loudness_to_tags", False))
@@ -4344,8 +4486,8 @@ class App(tk.Tk):
             if not self.rows:
                 messagebox.showinfo("Frequency range", "Nothing to analyze. Scan a folder first.")
             return
-        if crate.find_tool("ffmpeg") is None:
-            messagebox.showerror("ffmpeg not found", "Frequency analysis needs ffmpeg. Install it (on Mac: brew install ffmpeg; on Windows: winget install Gyan.FFmpeg), then restart the app.")
+        if not crate.can_decode():
+            messagebox.showerror("Can't read audio", "Frequency analysis needs the app's audio reader.\n\n" + AUDIO_MISSING)
             return
         if not crate.numpy_available():
             messagebox.showerror("numpy not installed", "Frequency analysis needs the numpy package.\n\nInstall it with:\n    pip3 install numpy\n\nthen restart the app.")
@@ -4385,7 +4527,8 @@ class App(tk.Tk):
             except tk.TclError:
                 self.review_win = None
         if not Player.available():
-            messagebox.showerror("ffplay not found", "Review mode plays each track with ffplay, which comes with ffmpeg.\n\nInstall ffmpeg (on Mac: brew install ffmpeg; on Windows: winget install Gyan.FFmpeg), then restart the app.")
+            messagebox.showerror("Can't play audio", "Review mode plays each track, and playback could not start: no "
+                                 "sound output was found, or a part of the app is missing.\n\n" + AUDIO_MISSING)
             return
         sel = self.selected()
         if only_selected or len(sel) > 1:

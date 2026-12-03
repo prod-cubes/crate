@@ -28,12 +28,12 @@ On the **Duplicates** tab, right-click a track (or press Space) to unmark it, ke
 ## 1. Run it with Python
 
 ```
-pip install mutagen send2trash
+pip install -r requirements.txt
 python crate_gui.py
 ```
 
-For loudness and playback you also need **ffmpeg** (`winget install Gyan.FFmpeg`). Optional extras, only when
-running from Python: `pip install faster-whisper` (audio-transcription check).
+That installs everything, including **PyAV** (reads the audio) and **sounddevice** (plays it). Nothing else is needed:
+ffmpeg does not have to be installed. `faster-whisper` (the audio-transcription check) is in the list too.
 
 ## 2. Build the Windows program (.exe)
 
@@ -63,16 +63,16 @@ Click **More info → Run anyway**. If an antivirus quarantines the one-file ver
 The Mac build made by GitHub is for Apple-silicon Macs. **Macs will warn** about an app from an unidentified developer:
 right-click the app, choose **Open**, then **Open** again. If it still refuses: `xattr -cr "/Applications/crate.app"`.
 
-## 4. Helper programs (ffmpeg and friends)
+## 4. Audio and helper programs
 
-| Program | Needed for |
-|---|---|
-| `ffmpeg` | loudness measurement |
-| `ffplay` (comes with ffmpeg) | playing tracks |
-| `fpcalc` (Chromaprint) | audio fingerprints, optional (**Setup → AcoustID key…**) |
+crate reads and plays audio by itself: the ffmpeg libraries come built in (through PyAV), so you do **not** need to
+install ffmpeg. Playback, loudness, frequency range, the waveform, cover previews and the transcription check all use them.
 
-The app finds them on your PATH. To make a portable copy, create a folder called **`tools`** next to the program and
-drop `ffmpeg.exe`, `ffplay.exe` and `fpcalc.exe` in it. Open **⚙ → About** to see exactly what was found and where.
+The one optional helper is `fpcalc` (Chromaprint), for audio fingerprints (**Setup → AcoustID key…**). The app finds it
+on your PATH, or put `fpcalc.exe` in a folder called **`tools`** next to the program. Open **⚙ → About** to see what
+was found.
+
+(If the built-in reader is missing or cannot read a file, crate still uses an installed ffmpeg/ffplay as a fallback.)
 
 ## 5. Where your data lives
 
@@ -201,9 +201,9 @@ In **Setup → AcoustID key…**, paste the key and press **Save and test the ke
 
 ### When "Verify with audio transcription" does not work
 
-Use **Setup → Test audio transcription (Whisper)…**. It checks each step on a short test sound (faster-whisper installed, ffmpeg found, the speech model loads, a sound can be read, the model can listen) and shows which step fails and what to do about it, with a **Copy this report** button. The usual causes: the speech model could not be downloaded (it needs the internet once, about 150 MB), ffmpeg is not installed, or on Windows the Microsoft Visual C++ Redistributable is missing (https://aka.ms/vs/17/release/vc_redist.x64.exe).
+Use **Setup → Test audio transcription (Whisper)…**. It checks each step on a short test sound (faster-whisper installed, the audio reader works, the speech model loads, a sound can be read, the model can listen) and shows which step fails and what to do about it, with a **Copy this report** button. The usual causes: the speech model could not be downloaded (it needs the internet once, about 150 MB), or on Windows the Microsoft Visual C++ Redistributable is missing (https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
-When you verify tracks, the same test runs first, so a broken set-up is reported once, with the reason, and **nothing is changed**. If only some tracks cannot be read, they keep the Content they had, the rest are verified, and the reasons are listed in the log file. The app reads the audio with ffmpeg itself. Singing and rapping over loud music is hard for a speech model, so the check never discards quiet vocals as silence, uses a gentle voice filter, and if that pass hears few words it listens again with no filter and keeps whichever pass heard more. A track that still has fewer than 15 words is marked Unknown ("few words heard"), with the number of words it did hear stored with it; that Unknown never replaces a Clean or Explicit you already have. If many tracks with lyrics come back "few words heard", choose a larger speech model in **Setup → Speech model size…** (Small hears noticeably more and is about three times slower; it downloads about 480 MB once).
+When you verify tracks, the same test runs first, so a broken set-up is reported once, with the reason, and **nothing is changed**. If only some tracks cannot be read, they keep the Content they had, the rest are verified, and the reasons are listed in the log file. The app reads the audio itself. Singing and rapping over loud music is hard for a speech model, so the check never discards quiet vocals as silence, uses a gentle voice filter, and if that pass hears few words it listens again with no filter and keeps whichever pass heard more. A track that still has fewer than 15 words is marked Unknown ("few words heard"), with the number of words it did hear stored with it; that Unknown never replaces a Clean or Explicit you already have. If many tracks with lyrics come back "few words heard", choose a larger speech model in **Setup → Speech model size…** (Small hears noticeably more and is about three times slower; it downloads about 480 MB once).
 
 ## Finding cover art
 
@@ -211,7 +211,7 @@ When you verify tracks, the same test runs first, so a broken set-up is reported
 
 You choose the tracks (selected, or all; tracks that already have a picture are skipped unless you ask to replace them) and a size (500 pixels, or about 1000). The search runs in the background and can be cancelled. You then **review every cover**: select a track to see its picture, skip the ones you do not want, or use **Choose another picture…** to give a track a JPEG or PNG of your own. Only **Embed artwork** changes your files (it asks first, with the usual reminder to close Serato and Rekordbox).
 
-Covers can be embedded in MP3, WAV, AIFF, FLAC and M4A files (not OGG or AAC). Seeing the pictures in the review needs ffmpeg (or the Pillow package); without them the search and embedding still work, you just do not see a preview. AcoustID needs the key and fpcalc described above; without them only the artist and title tags are used, which finds fewer covers.
+Covers can be embedded in MP3, WAV, AIFF, FLAC and M4A files (not OGG or AAC). Seeing the pictures in the review uses the built-in audio reader (or the Pillow package); without them the search and embedding still work, you just do not see a preview. AcoustID needs the key and fpcalc described above; without them only the artist and title tags are used, which finds fewer covers.
 
 ## Genre and Grouping in Serato and Rekordbox
 
@@ -442,9 +442,9 @@ choose Not checked.
 
 New **Frequency range** button (and right-click → *Analyze frequency range*) works out the lowest and highest frequency each track really contains, e.g. `25 Hz – 16 kHz`, and shows it in a sortable **Frequency range** column (switch it on under *Columns…* if hidden).
 
-- It decodes about 45 seconds from roughly a third of the way into the song with ffmpeg and measures the average spectrum. The top is rounded to the nearest 500 Hz, the bottom to 5 Hz. A `+` (e.g. `22.05 kHz+`) means the sound reaches the top of what the file can hold.
+- It decodes about 45 seconds from roughly a third of the way into the song and measures the average spectrum. The top is rounded to the nearest 500 Hz, the bottom to 5 Hz. A `+` (e.g. `22.05 kHz+`) means the sound reaches the top of what the file can hold.
 - A lossless file (FLAC/WAV/AIFF) that stops at 19 kHz or lower is flagged `(lossy source?)`: usually an MP3 converted to lossless.
-- Needs **ffmpeg** and **numpy** (`pip3 install numpy`). Results are kept across rescans.
+- Needs **numpy** (built into the app; from Python it is in `requirements.txt`). Results are kept across rescans.
 
 
 ## Quiet shutdown (build 2026-11-02 i)
@@ -581,3 +581,12 @@ The app is now simply called **crate** (no period, so it is safe in file names).
 - The **Columns…** buttons are gone. Right-click a column heading to choose columns.
 - Playlists tab: one row, **Add playlist ▾** (import CSV, link, Spotify, paste, new empty), **Match again** and **Export ▾** (M3U8, copy files, songs I need as CSV). Comparing a song is on its right-click menu.
 - **Edit tags** folds away under a one-line header (it shows how many tracks are selected). Click it to open or close; the app remembers which.
+
+## No more ffmpeg to install (next version)
+
+- crate now reads and plays audio with the ffmpeg libraries built into the app (PyAV), so nobody has to install ffmpeg.
+- Playback runs inside the app: pausing and jumping around in a track is instant instead of restarting a player program.
+- Loudness, frequency range and the transcription check give exactly the same results as before (checked on MP3, FLAC,
+  M4A, OGG and WAV files), so measurements you already have stay valid.
+- **⚙ → About** shows the audio reader's version and which speakers are used. An installed ffmpeg is still used as a
+  fallback if the built-in reader cannot open a file.

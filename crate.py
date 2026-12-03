@@ -2,7 +2,7 @@
 # crate is free software: GPL-3.0-or-later. See the LICENSE file.
 """crate - audit and tidy a DJ music library (works alongside Serato / Rekordbox).
 
-Setup:   pip install mutagen      (and install ffmpeg for loudness analysis)
+Setup:   pip install mutagen av numpy   (av reads the audio for loudness and the other checks)
 Usage:   python crate.py scan ~/Music/DJ
          python crate.py report --min-kbps 256 --csv library.csv
          python crate.py loudness
@@ -195,7 +195,124 @@ def find_tool(name):
         if cand.is_file():
             return str(cand)
     return None
-COLS = "path ext size bitrate sample_rate duration artist title album genre bpm song_key grouping comment".split()
+
+
+# ---- reading audio
+# PyAV (the ffmpeg libraries, built into the app) decodes every file inside the program, so nothing has to be installed.
+# The separate ffmpeg program is only a fallback, used when PyAV is missing or cannot read a particular file.
+def pyav():
+    """The av module, or None when it is not installed."""
+    try:
+        import av
+        return av
+    except ImportError:
+        return None
+
+
+def pyav_version():
+    av = pyav()
+    return getattr(av, "__version__", "?") if av else None
+
+
+def can_decode():
+    """Can the app read audio at all (PyAV, or the ffmpeg program as a fallback)?"""
+    return pyav() is not None or find_tool("ffmpeg") is not None
+
+
+def iter_pcm(path, rate, channels=1, start=0.0, stop=None):
+    """Decode a file with PyAV and yield float32 numpy blocks, shape (frames, channels), resampled to `rate`, starting
+    `start` seconds in. stop() returning True ends it early. Raises if the file cannot be read."""
+    av = pyav()
+    if av is None:
+        raise RuntimeError("PyAV is not installed")
+    with av.open(str(path)) as c:
+        if not c.streams.audio:
+            raise RuntimeError("the file has no audio")
+        s = c.streams.audio[0]
+        if start > 0 and s.time_base:
+            try:
+                c.seek(int(start / s.time_base), stream=s)     # lands on the packet at or before `start`
+            except Exception:
+                pass                                           # not seekable: decode from the top and skip ahead
+        rs = av.AudioResampler(format="flt", layout="mono" if channels == 1 else "stereo", rate=rate)
+        skip = None
+
+        def blocks(frames):
+            nonlocal skip
+            for out in frames:
+                a = out.to_ndarray().reshape(-1, channels)
+                if skip:
+                    cut = min(skip, len(a))
+                    a, skip = a[cut:], skip - cut
+                if len(a):
+                    yield a
+
+        for frame in c.decode(s):
+            if stop is not None and stop():
+                return
+            if skip is None:                                   # how much of the first frames lies before `start`
+                t = frame.time if frame.time is not None else 0.0
+                skip = max(0, int(round((start - t) * rate)))
+            yield from blocks(rs.resample(frame))
+        yield from blocks(rs.resample(None))                   # what the resampler still holds
+
+
+def decode_pcm(path, rate, channels=1, start=0.0, seconds=None):
+    """The audio as one float32 numpy array: shape (n,) for mono, (n, channels) otherwise. seconds limits the length."""
+    import numpy as np
+    want = int(seconds * rate) if seconds else None
+    chunks, got = [], 0
+    for a in iter_pcm(path, rate, channels, start, stop=lambda: want is not None and got >= want):
+        if want is not None:
+            a = a[: want - got]
+        chunks.append(a)
+        got += len(a)
+    a = np.concatenate(chunks) if chunks else np.zeros((0, channels), np.float32)
+    return a[:, 0] if channels == 1 else a
+
+
+def loudness_pyav(path):
+    """(integrated LUFS, true peak dBFS), measured by ffmpeg's own EBU R128 filter running inside PyAV, so the numbers
+    are the same as the ffmpeg program gives. Raises if the file cannot be read."""
+    av = pyav()
+    if av is None:
+        raise RuntimeError("PyAV is not installed")
+    found = {"I": None, "tp": 0.0}
+    with av.open(str(path)) as c:
+        s = c.streams.audio[0]
+        g = av.filter.Graph()
+        src = g.add_abuffer(template=s)
+        eb = g.add("ebur128", "peak=true:metadata=1")
+        sink = g.add("abuffersink")
+        src.link_to(eb)
+        eb.link_to(sink)
+        g.configure()
+
+        def drain():
+            while True:
+                try:
+                    f = g.pull()
+                except (av.BlockingIOError, av.EOFError):
+                    return
+                md = f.metadata
+                if "lavfi.r128.I" in md:
+                    found["I"] = float(md["lavfi.r128.I"])
+                for k, v in md.items():
+                    if k.startswith("lavfi.r128.true_peaks_ch"):
+                        found["tp"] = max(found["tp"], float(v))
+
+        for frame in c.decode(s):
+            g.push(frame)
+            drain()
+        g.push(None)
+        drain()
+    if found["I"] is None:
+        raise RuntimeError("no loudness was measured")
+    tp = round(20 * math.log10(found["tp"]), 1) if found["tp"] > 0 else None
+    return round(found["I"], 1), tp
+
+
+COLS ="path ext size bitrate sample_rate duration artist title album genre bpm song_key grouping comment".split()
 
 EasyID3.RegisterTextKey("grouping", "TIT1")  # lets you tag with --set grouping=...
 EasyID3.RegisterTextKey("initialkey", "TKEY")  # the musical key Serato / Mixed In Key store in MP3s
@@ -949,14 +1066,22 @@ def load_whisper():
 
 
 def decode_audio(path):
-    """The track as 16 kHz mono samples (what the speech model wants), decoded with ffmpeg. None when ffmpeg or numpy
-    is not available. Raises RuntimeError if ffmpeg cannot read the file."""
-    ff = find_tool("ffmpeg")
-    if not ff:
-        return None
+    """The track as 16 kHz mono samples (what the speech model wants), decoded with PyAV (or the ffmpeg program as a
+    fallback). None when neither, or numpy, is available. Raises RuntimeError if the file cannot be read."""
     try:
         import numpy as np
     except ImportError:
+        return None
+    first = None
+    if pyav() is not None:
+        try:
+            return decode_pcm(path, 16000)
+        except Exception as e:
+            first = e
+    ff = find_tool("ffmpeg")
+    if not ff:
+        if first is not None:
+            raise RuntimeError(f"could not read the audio: {first}")
         return None
     p = subprocess.run([ff, "-nostdin", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
                        capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -1020,7 +1145,7 @@ def _count_words(segments):
 
 
 def transcribe_words(path, model=None):
-    """(segments, info) for a track. Decodes with ffmpeg itself (more dependable than the model's own reader). If the
+    """(segments, info) for a track. Decodes the audio itself (more dependable than the model's own reader). If the
     first pass hears few words, or its voice-activity filter fails to run, it tries again without the filter and keeps
     whichever pass heard more. Raises AudioCheckError, naming the real cause."""
     model = model or load_whisper()
@@ -1079,7 +1204,9 @@ def diagnose_whisper(say=None):
         except Exception:
             return "ok"
 
-    def ffmpeg():
+    def reader():
+        if pyav() is not None:
+            return "PyAV " + pyav_version()
         ff = find_tool("ffmpeg")
         return ff or "not found: the speech model will read files itself (usually fine, but less dependable)"
 
@@ -1096,7 +1223,7 @@ def diagnose_whisper(say=None):
                                    for i in range(32000)))
         audio = decode_audio(holder["path"])
         holder["source"] = audio if audio is not None else str(holder["path"])
-        return "read with ffmpeg" if audio is not None else "will be read by the speech model itself"
+        return "read by the app" if audio is not None else "will be read by the speech model itself"
 
     def listen():
         model = load_whisper()
@@ -1108,7 +1235,7 @@ def diagnose_whisper(say=None):
             return ("works, but only without the voice-activity filter (the filter failed: "
                     f"{type(first).__name__}: {first}); the app now skips the filter automatically")
 
-    if step("faster-whisper is installed", installed) and step("ffmpeg (reads the audio)", ffmpeg) \
+    if step("faster-whisper is installed", installed) and step("The audio reader", reader) \
             and step("The speech model loads (the first time it is downloaded)", lambda: f"{whisper_model_name()} model on {WHISPER_DEVICE}" if load_whisper() else "") \
             and step("A test sound can be read", make_sound):
         step("The model can listen to it", listen)
@@ -2085,6 +2212,13 @@ def cmd_report(a):
 # ------------------------------------------------------------ loudness
 def measure(path):
     """Return (path, integrated LUFS, true peak dBFS); (path, None, None) if it fails."""
+    if pyav() is not None:
+        try:
+            return (path,) + loudness_pyav(path)
+        except Exception:
+            pass                                               # try the ffmpeg program, if there is one
+    if not find_tool("ffmpeg"):
+        return path, None, None
     try:
         r = subprocess.run(
             [find_tool("ffmpeg") or "ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn",
@@ -2105,7 +2239,7 @@ def measure(path):
 
 
 # ---- frequency range: where a track's sound really starts and stops
-# ffmpeg decodes a stretch of the song, numpy works out its average spectrum, and the range is where that spectrum rises
+# PyAV decodes a stretch of the song, numpy works out its average spectrum, and the range is where that spectrum rises
 # clear of the noise floor. (numpy is needed for this one feature: pip install numpy.)
 SPEC_VERSION = 3             # raise whenever the analysis changes: older stored ranges are then measured again
 SPEC_SECONDS = 45            # how much of the song is analysed (from about a third of the way in)
@@ -2129,6 +2263,14 @@ def numpy_available():
 
 
 def _decode_mono(path, start, seconds, rate):
+    """float32 little-endian bytes of a mono stretch of the song."""
+    if pyav() is not None:
+        try:
+            return decode_pcm(path, rate, start=start, seconds=seconds).astype("<f4").tobytes()
+        except Exception:
+            pass
+    if not find_tool("ffmpeg"):
+        return b""
     r = subprocess.run([find_tool("ffmpeg") or "ffmpeg", "-hide_banner", "-nostats", "-loglevel", "error",
                         "-ss", f"{start:.1f}", "-t", str(seconds), "-i", path, "-vn", "-ac", "1", "-ar", str(rate),
                         "-f", "f32le", "-acodec", "pcm_f32le", "-"],
@@ -2333,6 +2475,20 @@ def default_reject_dir():
 
 def waveform_peaks(path, n=700):
     """n loudness peaks (0..1) across the track for drawing a waveform; None if it cannot be decoded."""
+    if pyav() is not None:
+        try:
+            import numpy as np
+            a = np.abs(decode_pcm(path, 2000))
+            if len(a) < n:
+                return None
+            edges = (np.arange(n + 1) * (len(a) / n)).astype(int)
+            peaks = np.maximum.reduceat(a, edges[:-1])
+            top = float(peaks.max()) or 1.0
+            return [float(p) / top for p in peaks]
+        except Exception:
+            pass
+    if not find_tool("ffmpeg"):
+        return None
     try:
         import array
         r = subprocess.run([find_tool("ffmpeg") or "ffmpeg", "-hide_banner", "-nostats", "-loglevel", "error", "-i", str(path),
@@ -2517,7 +2673,7 @@ def cmd_loudness(a):
 
     rows = con.execute("SELECT path, lufs, true_peak FROM tracks WHERE lufs IS NOT NULL").fetchall()
     if not rows:
-        print("No loudness data (is ffmpeg installed and on your PATH?)")
+        print("No loudness data (is PyAV installed? pip install av)")
         return
     med = statistics.median(r["lufs"] for r in rows)
     print(f"\nMedian loudness: {med:.1f} LUFS")
@@ -3869,9 +4025,26 @@ class ArtStore:
         shutil.rmtree(self.folder, ignore_errors=True)
 
 
+def _thumbnail_pyav(src, dst, size):
+    """Decode a picture with PyAV, shrink it to fit size x size, and save it as a PNG."""
+    av = pyav()
+    with av.open(str(src)) as c:
+        frame = next(c.decode(video=0))
+    scale = min(size / frame.width, size / frame.height, 1.0)
+    w, h = max(1, round(frame.width * scale)), max(1, round(frame.height * scale))
+    small = frame.reformat(width=w, height=h, format="rgba")
+    with av.open(str(dst), "w", format="image2") as out:
+        st = out.add_stream("png")
+        st.width, st.height, st.pix_fmt = w, h, "rgba"
+        for pkt in st.encode(small):
+            out.mux(pkt)
+        for pkt in st.encode(None):
+            out.mux(pkt)
+
+
 def make_thumbnail(src, folder, size=180):
     """A small PNG of a picture, for showing on screen (the screen toolkit cannot show JPEGs). Uses Pillow if it is
-    installed, else ffmpeg. Returns the PNG's path, or None if neither can do it."""
+    installed, else PyAV, else ffmpeg. Returns the PNG's path, or None if none can do it."""
     dst = Path(folder) / (hashlib.md5(str(src).encode("utf-8")).hexdigest() + f".{size}.png")
     if dst.exists():
         return dst
@@ -3885,6 +4058,12 @@ def make_thumbnail(src, folder, size=180):
         pass
     except Exception:
         return None
+    if pyav() is not None:
+        try:
+            _thumbnail_pyav(src, dst, size)
+            return dst
+        except Exception:
+            pass
     ff = find_tool("ffmpeg")
     if not ff:
         return None

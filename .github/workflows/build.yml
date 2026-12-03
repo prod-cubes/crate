@@ -18,13 +18,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install build tools
-        run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper
+        run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
       - name: Build the .exe
         shell: bash
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed \
             --name "crate" --icon app.ico \
-            --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av \
+            --add-data "explicit_words.txt;." --add-data "genres.txt;." --add-data "app.ico;." --add-data "app.png;." --add-data "logo.png;." --add-data "fonts;fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py
       - name: Name the download
         shell: bash
@@ -42,12 +42,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install build tools
-        run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper
+        run: python -m pip install --upgrade pip pyinstaller mutagen send2trash numpy faster-whisper av sounddevice
       - name: Build the app
         run: |
           python -m PyInstaller --noconfirm --clean --windowed \
             --name "crate" --icon app.icns \
-            --add-data "explicit_words.txt:." --add-data "genres.txt:." --add-data "app.png:." --add-data "logo.png:." --add-data "fonts:fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av \
+            --add-data "explicit_words.txt:." --add-data "genres.txt:." --add-data "app.png:." --add-data "logo.png:." --add-data "fonts:fonts" --collect-all faster_whisper --collect-all ctranslate2 --collect-all tokenizers --collect-all onnxruntime --collect-all av --hidden-import sounddevice --collect-all _sounddevice_data \
             crate_gui.py
       - name: Make the .dmg
         run: |

@@ -1,9 +1,9 @@
 # Needed to run crate_gui.py from Python
 mutagen>=1.47
 send2trash>=1.8
+av>=12            # reads the audio (the ffmpeg libraries, built in): playback, loudness, frequency range, listening
+sounddevice>=0.4  # plays the audio through your speakers
+numpy>=1.24
 
 # For listening to tracks (explicit-content check with audio): needed when running from Python (the .exe/.dmg has it built in)
 faster-whisper
-
-# Only for the "Frequency range" feature (also needs ffmpeg)
-numpy>=1.24

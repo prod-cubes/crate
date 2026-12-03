@@ -9,11 +9,14 @@ crate is free software under the GNU General Public License, version 3 or (at yo
 | [mutagen](https://github.com/quodlibet/mutagen) | GPL-2.0-or-later | Reads and writes tags. This is why crate is itself GPL. |
 | [send2trash](https://github.com/arsenetar/send2trash) | BSD-3-Clause | Moves files to the Recycle Bin / Trash. |
 | [NumPy](https://numpy.org) | BSD-3-Clause | Frequency analysis. |
+| [PyAV](https://github.com/PyAV-Org/PyAV) | BSD-3-Clause | Reads the audio. Its wheels include the **FFmpeg** libraries (LGPL-2.1-or-later build; source at https://ffmpeg.org/download.html). |
+| [python-sounddevice](https://github.com/spatialaudio/python-sounddevice) | MIT | Plays the audio. |
+| [PortAudio](https://www.portaudio.com) | MIT-style (PortAudio license) | The sound-output library sounddevice uses, included with it. |
 | Python and Tk | PSF License / Tcl-Tk License | |
 
 ## Programs it runs
 
-- **ffmpeg / ffplay** ([ffmpeg.org](https://ffmpeg.org)): LGPL-2.1-or-later when built without `--enable-gpl` and `--enable-nonfree`. crate runs it as a separate program. If you ship ffmpeg with a download, use an LGPL build, include its license text, and say where its source can be had (https://ffmpeg.org/download.html).
+- **ffmpeg / ffplay** ([ffmpeg.org](https://ffmpeg.org)): only a fallback now (the libraries are built in through PyAV). If an installed copy is found, crate can run it as a separate program.
 - **Chromaprint / fpcalc** ([acoustid.org/chromaprint](https://acoustid.org/chromaprint)): LGPL-2.1-or-later. Optional, run as a separate program.
 - **faster-whisper** (optional add-on): MIT.
 
